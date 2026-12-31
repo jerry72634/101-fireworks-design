@@ -801,174 +801,105 @@
       updateCamera();
 
       // ============================================================
-      // 2D FX PARTICLE ENGINE (Trails, Gravity, Glow Bloom)
+      // 3D FX PARTICLE ENGINE (world-space, depth-tested vs tower)
       // ============================================================
       const fxCanvas = document.getElementById('fxCanvas');
       const fxCtx = fxCanvas.getContext('2d');
       let particles = [];
-
-      function resizeFx() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        fxCanvas.width = Math.floor(window.innerWidth * dpr);
-        fxCanvas.height = Math.floor(window.innerHeight * dpr);
-        fxCanvas.style.width = window.innerWidth + 'px';
-        fxCanvas.style.height = window.innerHeight + 'px';
-        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
+      function resizeFx() { fxCtx.clearRect(0,0,fxCanvas.width,fxCanvas.height); fxCanvas.width=1; fxCanvas.height=1; }
       resizeFx();
 
-      function projectToScreen(worldVec) {
-        const v = worldVec.clone().project(camera);
-        return {
-          x: (v.x * 0.5 + 0.5) * window.innerWidth,
-          y: (-v.y * 0.5 + 0.5) * window.innerHeight,
-          visible: v.z < 1
-        };
-      }
+      const MAXP = 24000;
+      const pGeo = new THREE.BufferGeometry();
+      const pPos = new Float32Array(MAXP*3), pCol = new Float32Array(MAXP*3), pSize = new Float32Array(MAXP), pAlpha = new Float32Array(MAXP);
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos,3));
+      pGeo.setAttribute('aColor', new THREE.BufferAttribute(pCol,3));
+      pGeo.setAttribute('aSize', new THREE.BufferAttribute(pSize,1));
+      pGeo.setAttribute('aAlpha', new THREE.BufferAttribute(pAlpha,1));
+      const pMat = new THREE.ShaderMaterial({
+        transparent:true, depthTest:true, depthWrite:false, blending:THREE.AdditiveBlending,
+        vertexShader:`attribute vec3 aColor; attribute float aSize; attribute float aAlpha; varying vec3 vC; varying float vA;
+          void main(){ vC=aColor; vA=aAlpha; vec4 mv=modelViewMatrix*vec4(position,1.0);
+          gl_PointSize=aSize*140.0/max(1.0,-mv.z); gl_Position=projectionMatrix*mv; }`,
+        fragmentShader:`varying vec3 vC; varying float vA;
+          void main(){ vec2 d=gl_PointCoord-0.5; if(dot(d,d)>0.25) discard; gl_FragColor=vec4(vC,vA); }`
+      });
+      const pPoints = new THREE.Points(pGeo,pMat); pPoints.frustumCulled=false; scene.add(pPoints);
+      const MAXT = 24000*8;
+      const tGeo = new THREE.BufferGeometry();
+      const tPos = new Float32Array(MAXT*2*3), tCol = new Float32Array(MAXT*2*3);
+      tGeo.setAttribute('position', new THREE.BufferAttribute(tPos,3));
+      tGeo.setAttribute('color', new THREE.BufferAttribute(tCol,3));
+      const tLines = new THREE.LineSegments(tGeo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.55,depthTest:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+      tLines.frustumCulled=false; scene.add(tLines);
 
       function spawnFireworkBurst(worldPos, fw) {
         const burstPos = worldPos.clone();
-        const rangeMeters = Math.max(0, Number(fw.range) || 0);
-        if (rangeMeters > 0) {
-          const outward = new THREE.Vector3(worldPos.x, 0, worldPos.z);
-          if (outward.lengthSq() > 0.0001) {
-            outward.normalize();
-            burstPos.addScaledVector(outward, (rangeMeters / 100) * 4.5);
-          } else {
-            burstPos.y += (rangeMeters / 100) * 4.5;
-          }
-        }
-        const screen = projectToScreen(burstPos);
-        if (!screen.visible) return;
-        // Fixed to the tower face it was placed on: skip if that face points away from camera
         const faceNormal = new THREE.Vector3(worldPos.x, 0, worldPos.z);
-        if (faceNormal.lengthSq() < 0.0001) faceNormal.set(0, 0, 1);
+        if (faceNormal.lengthSq() < 0.0001) faceNormal.set(0,0,1);
         faceNormal.normalize();
-        const toCam = camera.position.clone().sub(burstPos).normalize();
-        if (faceNormal.dot(toCam) <= 0.05) return;
-        const faceTangent = new THREE.Vector3(-faceNormal.z, 0, faceNormal.x);
-        const faceUp = new THREE.Vector3(0, 1, 0);
-        state.flashIntensity = 4.2;
-        state.flashColor = new THREE.Color(fw.color || '#FFD166');
-        fwLight1.color.copy(state.flashColor);
-        fwLight1.position.copy(burstPos).add(new THREE.Vector3(0, 0, 2.2));
-        fwLight2.color.copy(state.flashColor);
-        fwLight2.position.copy(burstPos).add(new THREE.Vector3(0, 0, -2.2));
-
-        const scale = Math.min(window.innerWidth, window.innerHeight) * 0.17 * 1.5;
-        fw.dots.forEach((dot) => {
-          const jitter = 0.92 + Math.random() * 0.16;
-          particles.push({
-            kind:'spark', x:screen.x, y:screen.y,
-            vx: 0, vy: 0, _nx: dot.nx, _ny: dot.ny, _jitter: jitter,
-            color: dot.color || fw.color,
-            size: Math.max(2.4, (dot.size || 5) * 0.5 * 1.5),
-            brightness: dot.brightness || 1.1,
-            delay: dot.delay || 0, age: 0,
-            life: 1.6 + Math.random() * 1.1,
-            twinkle: Math.random() * Math.PI * 2,
-            crackle: Math.random() < 0.22,
-            trail: []
-          });
-          const _p = particles[particles.length - 1];
-          const _end = burstPos.clone().addScaledVector(faceTangent, _p._nx * 2.2).addScaledVector(faceUp, -_p._ny * 2.2);
-          const _es = projectToScreen(_end);
-          _p.vx = (_es.x - screen.x) * 1.35 * _p._jitter;
-          _p.vy = (_es.y - screen.y) * 1.35 * _p._jitter;
+        const rangeMeters = Math.max(0, Number(fw.range)||0);
+        if (rangeMeters>0) burstPos.addScaledVector(faceNormal,(rangeMeters/100)*4.5);
+        const faceTangent = new THREE.Vector3(-faceNormal.z,0,faceNormal.x);
+        const faceUp = new THREE.Vector3(0,1,0);
+        state.flashIntensity=4.2; state.flashColor=new THREE.Color(fw.color||'#FFD166');
+        fwLight1.color.copy(state.flashColor); fwLight1.position.copy(burstPos).addScaledVector(faceNormal,2.2);
+        fwLight2.color.copy(state.flashColor); fwLight2.position.copy(burstPos).addScaledVector(faceNormal,-2.2);
+        fw.dots.forEach((dot)=>{
+          const jitter=0.92+Math.random()*0.16, speed=4.8*jitter;
+          const vel=new THREE.Vector3()
+            .addScaledVector(faceTangent,(dot.nx||0)*speed)
+            .addScaledVector(faceUp,-(dot.ny||0)*speed)
+            .addScaledVector(faceNormal,0.55+Math.random()*0.7);
+          particles.push({kind:'spark',pos:burstPos.clone(),vel:vel,
+            color:dot.color||fw.color,size:Math.max(2.4,(dot.size||5)*0.5*1.5),
+            brightness:dot.brightness||1.1,delay:dot.delay||0,age:0,
+            life:1.6+Math.random()*1.1,twinkle:Math.random()*Math.PI*2,
+            crackle:Math.random()<0.22,trail:[]});
         });
       }
-
-      const rgbCache = {};
-      function hexRgb(hex) {
-        if (rgbCache[hex]) return rgbCache[hex];
-        const n = parseInt(String(hex).replace('#', ''), 16);
-        const rgb = isNaN(n) ? [255, 209, 102] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-        rgbCache[hex] = rgb;
-        return rgb;
-      }
-      // t=0: pale tint (near-white but coloured, looks brightest) -> pure colour -> dark
-      function particleColor(hex, t) {
-        const [r, g, b] = hexRgb(hex);
-        let cr, cg, cb;
-        if (t < 0.35) {
-          const k = 0.78 * (1 - t / 0.35); // whiten amount fading out
-          cr = r + (255 - r) * k; cg = g + (255 - g) * k; cb = b + (255 - b) * k;
-        } else {
-          const k = 1 - ((t - 0.35) / 0.65) * 0.88; // darken toward ember
-          cr = r * k; cg = g * k; cb = b * k;
+      const rgbCache={};
+      function hexRgb(hex){ if(rgbCache[hex])return rgbCache[hex];
+        const n=parseInt(String(hex).replace('#',''),16);
+        const rgb=isNaN(n)?[255,209,102]:[(n>>16)&255,(n>>8)&255,n&255]; rgbCache[hex]=rgb; return rgb; }
+      function particleRGB(hex,t){ const [r,g,b]=hexRgb(hex); let cr,cg,cb;
+        if(t<0.35){const k=0.78*(1-t/0.35);cr=r+(255-r)*k;cg=g+(255-g)*k;cb=b+(255-b)*k;}
+        else{const k=1-((t-0.35)/0.65)*0.88;cr=r*k;cg=g*k;cb=b*k;}
+        return [cr/255,cg/255,cb/255]; }
+      function updateAndDrawParticles(dt){
+        if(state.mode!=='nye'){ particles.length=0; pGeo.setDrawRange(0,0); tGeo.setDrawRange(0,0); return; }
+        const gravity=0.95, drag=Math.pow(0.16,dt);
+        let n=0, tn=0;
+        for(let i=particles.length-1;i>=0;i--){ const p=particles[i];
+          if(p.delay>0){p.delay-=dt;continue;}
+          p.age+=dt;
+          if(p.age>=p.life){
+            if(p.crackle&&p.kind==='spark'){ for(let k=0;k<5;k++){
+              const th=Math.random()*Math.PI*2, ph=Math.acos(2*Math.random()-1), sp=0.5+Math.random()*1.1;
+              particles.push({kind:'spark',pos:p.pos.clone(),
+                vel:new THREE.Vector3(Math.sin(ph)*Math.cos(th)*sp,Math.cos(ph)*sp,Math.sin(ph)*Math.sin(th)*sp),
+                color:p.color,size:1.3*1.5,brightness:1.3,delay:0,age:0,life:0.35+Math.random()*0.3,
+                twinkle:Math.random()*6.28,crackle:false,trail:[]}); } }
+            particles.splice(i,1); continue; }
+          const t=p.age/p.life;
+          p.trail.push(p.pos.clone()); if(p.trail.length>9)p.trail.shift();
+          p.vel.multiplyScalar(drag); p.vel.y-=gravity*dt; p.pos.addScaledVector(p.vel,dt);
+          const tw=0.78+0.22*Math.sin(p.twinkle+p.age*26);
+          const alpha=Math.min(1,Math.pow(1-t,1.15)*Math.min(1.2,p.brightness)*tw);
+          const col=particleRGB(p.color,t);
+          if(n<MAXP){ pPos[n*3]=p.pos.x;pPos[n*3+1]=p.pos.y;pPos[n*3+2]=p.pos.z;
+            pCol[n*3]=col[0];pCol[n*3+1]=col[1];pCol[n*3+2]=col[2];
+            pSize[n]=p.size*(t<0.68?(1-t*0.45):0.35); pAlpha[n]=alpha; n++; }
+          for(let j=1;j<p.trail.length&&tn<MAXT;j++){ const f=j/p.trail.length, a=p.trail[j-1], b=p.trail[j];
+            tPos[tn*6]=a.x;tPos[tn*6+1]=a.y;tPos[tn*6+2]=a.z;tPos[tn*6+3]=b.x;tPos[tn*6+4]=b.y;tPos[tn*6+5]=b.z;
+            const c=alpha*f*0.8;
+            tCol[tn*6]=col[0]*c;tCol[tn*6+1]=col[1]*c;tCol[tn*6+2]=col[2]*c;
+            tCol[tn*6+3]=col[0]*c;tCol[tn*6+4]=col[1]*c;tCol[tn*6+5]=col[2]*c; tn++; }
         }
-        return 'rgb(' + (cr | 0) + ',' + (cg | 0) + ',' + (cb | 0) + ')';
-      }
-
-      function updateAndDrawParticles(dt) {
-        if (state.mode !== 'nye') {
-          fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-          return;
-        }
-        fxCtx.globalCompositeOperation = 'destination-out';
-        fxCtx.fillStyle = 'rgba(0,0,0,0.20)';
-        fxCtx.fillRect(0, 0, window.innerWidth, window.innerHeight);
-        fxCtx.globalCompositeOperation = 'lighter';
-        fxCtx.lineCap = 'round';
-
-        const gravity = 95;
-        const drag = Math.pow(0.16, dt);
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const p = particles[i];
-          if (p.delay > 0) { p.delay -= dt; continue; }
-          p.age += dt;
-          if (p.age >= p.life) {
-            if (p.crackle && p.kind === 'spark') {
-              for (let k = 0; k < 5; k++) {
-                const a = Math.random() * Math.PI * 2, sp = (18 + Math.random() * 42) * 1.5;
-                particles.push({ kind:'spark', x:p.x, y:p.y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
-                  color:p.color, size:1.3 * 1.5, brightness:1.3, delay:0, age:0,
-                  life:0.35 + Math.random()*0.3, twinkle:Math.random()*6.28, crackle:false, trail:[] });
-              }
-            }
-            particles.splice(i, 1); continue;
-          }
-          const t = p.age / p.life;
-          p.trail.push({ x:p.x, y:p.y });
-          if (p.trail.length > 14) p.trail.shift();
-          p.vx *= drag;
-          p.vy = p.vy * drag + gravity * dt;
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-
-          const tw = 0.78 + 0.22 * Math.sin(p.twinkle + p.age * 26);
-          const alpha = Math.pow(1 - t, 1.15) * Math.min(1.2, p.brightness) * tw;
-          const col = particleColor(p.color, t);
-          // tapered trail, same pale->dark colour
-          for (let j = 1; j < p.trail.length; j++) {
-            const f = j / p.trail.length;
-            fxCtx.beginPath();
-            fxCtx.moveTo(p.trail[j-1].x, p.trail[j-1].y);
-            fxCtx.lineTo(p.trail[j].x, p.trail[j].y);
-            fxCtx.strokeStyle = col;
-            fxCtx.globalAlpha = Math.min(1, alpha * f * 0.8);
-            fxCtx.lineWidth = Math.max(0.4, p.size * 0.62 * f * (1 - t * 0.5));
-            fxCtx.stroke();
-          }
-          fxCtx.fillStyle = col;
-          fxCtx.globalAlpha = Math.min(1, alpha);
-          if (t < 0.68) {
-            // solid coloured dot, shrinking as it darkens
-            fxCtx.beginPath();
-            fxCtx.arc(p.x, p.y, Math.max(0.5, p.size * 0.62 * (1 - t * 0.45)), 0, Math.PI * 2);
-            fxCtx.fill();
-          } else {
-            // breaking into sparse little coloured fragments
-            const frag = Math.max(0.7, p.size * 0.30 * (1 - t));
-            for (let k = 0; k < 3; k++) {
-              const a = p.twinkle + k * 2.1 + p.age * 3;
-              const d = (t - 0.68) * 26 * (0.6 + 0.4 * Math.sin(p.twinkle + k));
-              fxCtx.fillRect(p.x + Math.cos(a) * d - frag / 2, p.y + Math.sin(a) * d - frag / 2, frag, frag);
-            }
-          }
-        }
-        fxCtx.globalAlpha = 1;
-        fxCtx.globalCompositeOperation = 'source-over';
+        pGeo.setDrawRange(0,n); tGeo.setDrawRange(0,tn*2);
+        pGeo.attributes.position.needsUpdate=true; pGeo.attributes.aColor.needsUpdate=true;
+        pGeo.attributes.aSize.needsUpdate=true; pGeo.attributes.aAlpha.needsUpdate=true;
+        tGeo.attributes.position.needsUpdate=true; tGeo.attributes.color.needsUpdate=true;
       }
 
       // ============================================================
