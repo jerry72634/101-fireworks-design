@@ -228,9 +228,11 @@
     @media (prefers-color-scheme: dark) {
       html { background-color: #000000; }
       #rootBg { background-color: #000000; }
-      #sceneContainer { background: linear-gradient(180deg, #000000 0%, #1C1C1E 100%); }
+      #sceneContainer { background: linear-gradient(180deg, #000000 0%, #1C1C1E 100%) !important; }
+      html { background-color: #000000 !important; }
+      #rootBg { background-color: #000000 !important; }
     }
-    body.mode-nye #sceneContainer { background: linear-gradient(180deg, #060b1d 0%, #0d1736 48%, #152242 78%, #1d263b 100%); }
+    body.mode-nye #sceneContainer { background: linear-gradient(180deg, #060b1d 0%, #0d1736 48%, #152242 78%, #1d263b 100%) !important; }
   </style>
 </head>
 <body>
@@ -1504,7 +1506,7 @@
           const mix = (c1, c2, k) => c1.map((v, i) => Math.round(lerp(v, c2[i], k)));
           const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
           // day -> dusk orange (t<0.5) -> night (t>0.5)
-          const dayTop=[255,255,255], dayBot=[241,245,249];
+          const _dk=window.matchMedia('(prefers-color-scheme: dark)').matches; const dayTop=_dk?[0,0,0]:[255,255,255], dayBot=_dk?[28,28,30]:[241,245,249];
           const duskTop=[255,183,120], duskBot=[255,122,69];
           const nightTop=[6,11,29], nightBot=[29,38,59];
           const k1 = Math.min(1, t * 2), k2 = Math.max(0, t * 2 - 1);
