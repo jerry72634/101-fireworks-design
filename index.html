@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" id="themeColorMeta" content="#FFFFFF">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+  <meta name="color-scheme" content="light dark">
   <title>101.Fw - 台北 101 煙火設計小遊戲</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -16,14 +17,39 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      color-scheme: light only;
+      color-scheme: light dark;
       --bg-canvas: #FFFFFF;
-      --surface-panel: rgba(241, 241, 246, 0.92);
-      --surface-muted: #E4E4E9;
+      --surface-panel: #F1F1F6;
+      --surface-muted: #E4E4E4;
       --surface-elevated: #FFFFFF;
       --text-primary: #1A1A1E;
-      --text-secondary: rgba(26, 26, 30, 0.68);
-      --border-subtle: rgba(0, 0, 0, 0.08);
+      --text-secondary: rgba(26, 26, 30, 0.72);
+      --border-subtle: rgba(0, 0, 0, 0.10);
+      --ring-active: #1A1A1E;
+      --scene-bg: linear-gradient(180deg, #FFFFFF 0%, #F1F1F6 100%);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-canvas: #000000;
+        --surface-panel: #1C1C1E;
+        --surface-muted: #2C2C2E;
+        --surface-elevated: #2C2C2E;
+        --text-primary: #F5F5F7;
+        --text-secondary: rgba(245, 245, 247, 0.72);
+        --border-subtle: rgba(255, 255, 255, 0.12);
+        --ring-active: #F5F5F7;
+        --scene-bg: #000000;
+      }
+      html { background-color: #000000; }
+      .checkerboard {
+        background-image:
+          linear-gradient(45deg, #3a3a3c 25%, transparent 25%),
+          linear-gradient(-45deg, #3a3a3c 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #3a3a3c 75%),
+          linear-gradient(-45deg, transparent 75%, #3a3a3c 75%);
+        background-color: #1C1C1E;
+      }
     }
 
     body.mode-nye {
@@ -34,6 +60,7 @@
       --text-primary: #F5F5F7;
       --text-secondary: rgba(245, 245, 247, 0.72);
       --border-subtle: rgba(255, 255, 255, 0.14);
+      --scene-bg: linear-gradient(180deg, #060b1d 0%, #0d1736 48%, #152242 78%, #1d263b 100%);
     }
 
     * {
@@ -48,9 +75,9 @@
       -webkit-user-select: text;
     }
 
-    html { background-color: #FFFFFF; }
+    html { background-color: var(--bg-canvas); }
     html.mode-nye-root, html.mode-nye-root body { background-color: #060b1d !important; }
-    #rootBg { position: fixed; inset: 0; height: 100lvh; z-index: -1; background-color: #FFFFFF; }
+    #rootBg { position: fixed; inset: 0; height: 100lvh; z-index: -1; background-color: var(--bg-canvas); }
     html.mode-nye-root #rootBg { background-color: #060b1d !important; }
     html, body {
       margin: 0;
@@ -74,7 +101,7 @@
       height: 100lvh;
       overflow: hidden;
       touch-action: none;
-      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      background: var(--scene-bg);
     }
     body.mode-nye #sceneContainer {
       background: linear-gradient(180deg, #060b1d 0%, #0d1736 48%, #152242 78%, #1d263b 100%);
@@ -684,6 +711,14 @@
       ground.rotation.x = -Math.PI / 2;
       ground.position.y = 0;
       scene.add(ground);
+      const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
+      function applyDesignGround() {
+        groundMat.color.setHex(darkMQ.matches ? 0x1c1c1e : 0xe5e7eb);
+      }
+      applyDesignGround();
+      darkMQ.addEventListener('change', () => {
+        if (state.mode === 'design') applyDesignGround();
+      });
 
       // Stars (visible only in NYE mode)
       const starGeo = new THREE.BufferGeometry();
@@ -758,12 +793,12 @@
       drawTowerScreen('101', '設計模式', '#FAC800');
 
       // Orbit Camera Controller (Unrestricted zoom range!)
-      const orbit = {
-        theta: 0.36,
-        phi: 1.24,
-        radius: 36,
-        targetY: 11.1
-      };
+      const ORBIT_HOME = { theta: 0.36, phi: 1.24, radius: 36, targetY: 11.1 };
+      const orbit = { ...ORBIT_HOME };
+      function resetOrbit() {
+        Object.assign(orbit, ORBIT_HOME);
+        updateCamera();
+      }
       function updateCamera() {
         const x = orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
         const y = orbit.targetY + orbit.radius * Math.cos(orbit.phi);
@@ -974,16 +1009,36 @@
         }
 
         orbit.theta -= dx * 0.008;
-        orbit.phi = Math.max(0.25, Math.min(1.54, orbit.phi - dy * 0.006));
+        orbit.phi = Math.max(0.01, Math.min(Math.PI - 0.01, orbit.phi - dy * 0.006));
         updateCamera();
       });
 
+      let lastBlankTap = { t: 0, x: 0, y: 0 };
+      function hitsTowerAt(clientX, clientY) {
+        pointerNdc.x = (clientX / window.innerWidth) * 2 - 1;
+        pointerNdc.y = -(clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNdc, camera);
+        return raycaster.intersectObjects(clickableMeshes, false).length > 0;
+      }
       window.addEventListener('pointerup', (e) => {
         if (state.isFastForward) {
           state.isFastForward = false;
         }
-        if (isDragging && !dragMoved && state.mode === 'design' && !state.isEraser && e.target === renderer.domElement) {
-          placeFireworkAt(e.clientX, e.clientY);
+        if (isDragging && !dragMoved && e.target === renderer.domElement) {
+          if (hitsTowerAt(e.clientX, e.clientY)) {
+            lastBlankTap.t = 0;
+            if (state.mode === 'design' && !state.isEraser) {
+              placeFireworkAt(e.clientX, e.clientY);
+            }
+          } else {
+            const now = performance.now();
+            if (now - lastBlankTap.t < 350 && Math.hypot(e.clientX - lastBlankTap.x, e.clientY - lastBlankTap.y) < 48) {
+              lastBlankTap.t = 0;
+              resetOrbit();
+            } else {
+              lastBlankTap = { t: now, x: e.clientX, y: e.clientY };
+            }
+          }
         }
         if (e.isPrimary) {
           isDragging = false;
@@ -1200,7 +1255,7 @@
           document.documentElement.style.backgroundColor = '#060b1d';
           document.body.style.backgroundColor = '#060b1d';
           document.getElementById('rootBg').style.backgroundColor = '#060b1d';
-          document.getElementById('themeColorMeta').setAttribute('content', '#060b1d');
+          document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', '#060b1d'));
           modeToggleBtn.textContent = '設計';
           designDock.classList.add('hidden');
           document.getElementById('undoRedoFloat').classList.add('hidden');
@@ -1217,7 +1272,7 @@
           document.documentElement.style.backgroundColor = '';
           document.body.style.backgroundColor = '';
           document.getElementById('rootBg').style.backgroundColor = '';
-          document.getElementById('themeColorMeta').setAttribute('content', '#FFFFFF');
+          document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', m.media.includes('dark') ? '#000000' : '#FFFFFF'));
           document.body.classList.remove('mode-nye');
           modeToggleBtn.textContent = '跨年';
           designDock.classList.remove('hidden');
@@ -1230,7 +1285,7 @@
           ambientLight.intensity = 0.85;
           dirLight.intensity = 0.65;
           rimLight.intensity = 0.30;
-          groundMat.color.setHex(0xe5e7eb);
+          applyDesignGround();
           glassMat.color.setHex(0x8a8f8d);
           baseMat.color.setHex(0x7d8280);
           trimMat.color.setHex(0x9ba09e);
@@ -1466,7 +1521,7 @@
           const mix = (c1, c2, k) => c1.map((v, i) => Math.round(lerp(v, c2[i], k)));
           const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
           // day -> dusk orange (t<0.5) -> night (t>0.5)
-          const dayTop=[255,255,255], dayBot=[241,245,249];
+          const dayTop=darkMQ.matches?[0,0,0]:[255,255,255], dayBot=darkMQ.matches?[28,28,30]:[241,241,246];
           const duskTop=[255,183,120], duskBot=[255,122,69];
           const nightTop=[6,11,29], nightBot=[29,38,59];
           const k1 = Math.min(1, t * 2), k2 = Math.max(0, t * 2 - 1);
@@ -1477,7 +1532,7 @@
           dirLight.intensity = lerp(0.65, 0.16, t);
           rimLight.intensity = lerp(0.30, 0.22, t);
           starMat.opacity = 0.9 * Math.max(0, (t - 0.55) / 0.45);
-          const g = mix([229,231,235],[17,23,42],t); groundMat.color.setRGB(g[0]/255,g[1]/255,g[2]/255);
+          const g = mix(darkMQ.matches?[28,28,30]:[229,231,235],[17,23,42],t); groundMat.color.setRGB(g[0]/255,g[1]/255,g[2]/255);
           const gl = mix([138,143,141],[58,63,62],t); glassMat.color.setRGB(gl[0]/255,gl[1]/255,gl[2]/255);
           const bs = mix([125,130,128],[50,55,54],t); baseMat.color.setRGB(bs[0]/255,bs[1]/255,bs[2]/255);
           const tr = mix([155,160,158],[85,91,89],t); trimMat.color.setRGB(tr[0]/255,tr[1]/255,tr[2]/255);
@@ -1486,7 +1541,7 @@
             sceneContainer.style.background = '';
             document.documentElement.style.backgroundColor = '';
             document.documentElement.classList.add('mode-nye-root');
-            document.getElementById('themeColorMeta').setAttribute('content', '#060b1d');
+            document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', '#060b1d'));
             document.body.classList.add('mode-nye');
             startNyeSequence();
           }
