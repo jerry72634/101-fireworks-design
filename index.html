@@ -49,7 +49,9 @@
     }
 
     html { background-color: #FFFFFF; }
-    html.mode-nye-root { background-color: #060b1d; }
+    html.mode-nye-root, html.mode-nye-root body { background-color: #060b1d; }
+    #rootBg { position: fixed; inset: 0; height: 100lvh; z-index: -1; background-color: #FFFFFF; }
+    html.mode-nye-root #rootBg { background-color: #060b1d; }
     html, body {
       margin: 0;
       padding: 0;
@@ -60,7 +62,7 @@
       color: var(--text-primary);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
       touch-action: none;
-      transition: background-color 0.6s ease, color 0.4s ease;
+      transition: color 0.4s ease;
     }
 
     /* Fullscreen WebGL container */
@@ -69,7 +71,7 @@
       inset: 0;
       width: 100vw;
       height: 100vh;
-      height: 100dvh;
+      height: 100lvh;
       overflow: hidden;
       touch-action: none;
       background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
@@ -85,7 +87,7 @@
       inset: 0;
       width: 100vw;
       height: 100vh;
-      height: 100dvh;
+      height: 100lvh;
       pointer-events: none;
       z-index: 10;
     }
@@ -175,6 +177,7 @@
       gap: 6px;
       padding: 6px;
     }
+    #undoRedoFloat.hidden { display: none !important; }
     #undoRedoFloat button {
       display: flex;
       height: 40px;
@@ -210,6 +213,7 @@
 </head>
 <body>
   <!-- 3D Three.js Scene -->
+  <div id="rootBg"></div>
   <div id="sceneContainer"></div>
   <!-- 2D Firework Trails & Glow Particle Canvas -->
   <canvas id="fxCanvas"></canvas>
@@ -590,29 +594,19 @@
       }
 
       // 1. Base Pedestal (Trapezoidal with chamfered corners)
-      const baseH = 3.2;
-      const baseGeo = createChamferedBoxGeometry(1.18, 0.94, baseH, 0.20);
+      const baseH = 2.7;
+      const baseGeo = createChamferedBoxGeometry(1.52, 0.96, baseH, 0.20);
       const baseMesh = new THREE.Mesh(baseGeo, baseMat);
       baseMesh.position.y = baseH / 2;
       towerGroup.add(baseMesh);
       clickableMeshes.push(baseMesh);
 
       // Base top collar
-      const baseCollarGeo = createChamferedBoxGeometry(0.98, 0.98, 0.18, 0.20);
+      const baseCollarGeo = createChamferedBoxGeometry(1.00, 1.00, 0.18, 0.20);
       const baseCollar = new THREE.Mesh(baseCollarGeo, trimMat);
       baseCollar.position.y = baseH + 0.1;
       towerGroup.add(baseCollar);
       clickableMeshes.push(baseCollar);
-
-      // Circular coin ornaments on four faces at top of base
-      [[0, 0.50, 0], [0, -0.50, Math.PI], [0.50, 0, Math.PI / 2], [-0.50, 0, -Math.PI / 2]].forEach(([x, z, ry]) => {
-        const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.07, 32), trimMat);
-        coin.rotation.z = Math.PI / 2;
-        coin.rotation.y = ry;
-        coin.position.set(x, baseH - 0.12, z);
-        towerGroup.add(coin);
-        clickableMeshes.push(coin);
-      });
 
       // 2. 8 Iconic Inverted-Trapezoid Bamboo Segments (with chamfered corners & bands)
       const segHeight = 1.60;
@@ -646,14 +640,14 @@
         return m;
       };
       // Crown above 8th segment: taller, like the reference (disc bowl + slim ringed spire)
-      // Crown trapezoid: narrow at bottom, flaring outward upward (like bamboo segments)
-      addPart(createChamferedBoxGeometry(0.60, 0.62, 0.14, 0.24), trimMat, 0.14);
-      addPart(createChamferedBoxGeometry(0.54, 0.78, 2.01, 0.26), glassMat, 2.01);
-      // Solid bowl-shaped circular disc (closed lathe profile with thickness, opaque)
+      // Continuous inward trapezoid crown (green-line profile: one sloped face, no steps)
+      addPart(createChamferedBoxGeometry(0.82, 0.84, 0.14, 0.24), trimMat, 0.14);
+      addPart(createChamferedBoxGeometry(0.78, 0.46, 2.01, 0.26), glassMat, 2.01);
+      // Bowl-shaped circular disc (lathe profile: narrow foot flaring to rim)
       const bowlPts = [];
-      [[0,0],[0.34,0],[0.46,0.06],[0.56,0.16],[0.59,0.24],[0.59,0.31],[0.54,0.31],[0.44,0.27],[0.28,0.25],[0,0.25]].forEach(([r,y]) => bowlPts.push(new THREE.Vector2(r,y)));
+      [[0.30,0],[0.34,0.05],[0.42,0.12],[0.52,0.20],[0.58,0.27],[0.59,0.31]].forEach(([r,y]) => bowlPts.push(new THREE.Vector2(r,y)));
       const bowlGeo = new THREE.LatheGeometry(bowlPts, 48); bowlGeo.translate(0, -0.155, 0); addPart(bowlGeo, trimMat, 0.31);
-      const discRim = new THREE.Mesh(new THREE.TorusGeometry(0.575, 0.035, 10, 48), darkTrimMat);
+      const discRim = new THREE.Mesh(new THREE.TorusGeometry(0.585, 0.028, 10, 48), darkTrimMat);
       discRim.rotation.x = Math.PI / 2;
       discRim.position.y = cy - 0.015;
       towerGroup.add(discRim);
@@ -759,8 +753,8 @@
       const orbit = {
         theta: 0.36,
         phi: 1.24,
-        radius: 37,
-        targetY: 11.05
+        radius: 36,
+        targetY: 10.8
       };
       function updateCamera() {
         const x = orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
@@ -1194,6 +1188,8 @@
           state.mode = 'nye';
           setEraserMode(false);
           state.transitionT = 0;
+          document.documentElement.classList.add('mode-nye-root');
+          document.getElementById('themeColorMeta').setAttribute('content', '#060b1d');
           modeToggleBtn.textContent = '設計';
           designDock.classList.add('hidden');
           document.getElementById('undoRedoFloat').classList.add('hidden');
