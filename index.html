@@ -25,6 +25,7 @@
       --text-primary: #1A1A1E;
       --text-secondary: rgba(26, 26, 30, 0.68);
       --border-subtle: rgba(0, 0, 0, 0.08);
+      --scene-bg: linear-gradient(180deg, #FFFFFF 0%, #F1F1F6 100%);
     }
 
     @media (prefers-color-scheme: dark) {
@@ -36,6 +37,7 @@
         --text-primary: #F5F5F7;
         --text-secondary: rgba(245, 245, 247, 0.68);
         --border-subtle: rgba(255, 255, 255, 0.12);
+        --scene-bg: #000000;
       }
       html { background-color: #000000; }
       #rootBg { background-color: #000000; }
@@ -90,7 +92,7 @@
       height: 100lvh;
       overflow: hidden;
       touch-action: none;
-      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      background: var(--scene-bg);
     }
     body.mode-nye #sceneContainer {
       background: linear-gradient(180deg, #060b1d 0%, #0d1736 48%, #152242 78%, #1d263b 100%);
@@ -229,6 +231,8 @@
       html { background-color: #000000; }
       #rootBg { background-color: #000000; }
       #sceneContainer { background: linear-gradient(180deg, #000000 0%, #1C1C1E 100%) !important; }
+      html { background-color: #000000 !important; }
+      #rootBg { background-color: #000000 !important; }
     }
     body.mode-nye #sceneContainer { background: linear-gradient(180deg, #060b1d 0%, #0d1736 48%, #152242 78%, #1d263b 100%) !important; }
   </style>
