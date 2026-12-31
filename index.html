@@ -19,29 +19,37 @@
     :root {
       color-scheme: light dark;
       --bg-canvas: #FFFFFF;
-      --surface-panel: rgba(241, 241, 246, 0.92);
-      --surface-muted: #E4E4E9;
+      --surface-panel: #F1F1F6;
+      --surface-muted: #E4E4E4;
       --surface-elevated: #FFFFFF;
       --text-primary: #1A1A1E;
-      --text-secondary: rgba(26, 26, 30, 0.68);
-      --border-subtle: rgba(0, 0, 0, 0.08);
+      --text-secondary: rgba(26, 26, 30, 0.72);
+      --border-subtle: rgba(0, 0, 0, 0.10);
+      --ring-active: #1A1A1E;
       --scene-bg: linear-gradient(180deg, #FFFFFF 0%, #F1F1F6 100%);
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
         --bg-canvas: #000000;
-        --surface-panel: rgba(28, 28, 30, 0.92);
+        --surface-panel: #1C1C1E;
         --surface-muted: #2C2C2E;
         --surface-elevated: #2C2C2E;
         --text-primary: #F5F5F7;
-        --text-secondary: rgba(245, 245, 247, 0.68);
+        --text-secondary: rgba(245, 245, 247, 0.72);
         --border-subtle: rgba(255, 255, 255, 0.12);
+        --ring-active: #F5F5F7;
         --scene-bg: #000000;
       }
       html { background-color: #000000; }
-      #rootBg { background-color: #000000; }
-      #sceneContainer { background: linear-gradient(180deg, #000000 0%, #1C1C1E 100%); }
+      .checkerboard {
+        background-image:
+          linear-gradient(45deg, #3a3a3c 25%, transparent 25%),
+          linear-gradient(-45deg, #3a3a3c 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #3a3a3c 75%),
+          linear-gradient(-45deg, transparent 75%, #3a3a3c 75%);
+        background-color: #1C1C1E;
+      }
     }
 
     body.mode-nye {
@@ -52,6 +60,7 @@
       --text-primary: #F5F5F7;
       --text-secondary: rgba(245, 245, 247, 0.72);
       --border-subtle: rgba(255, 255, 255, 0.14);
+      --scene-bg: linear-gradient(180deg, #060b1d 0%, #0d1736 48%, #152242 78%, #1d263b 100%);
     }
 
     * {
@@ -66,9 +75,9 @@
       -webkit-user-select: text;
     }
 
-    html { background-color: #FFFFFF; }
+    html { background-color: var(--bg-canvas); }
     html.mode-nye-root, html.mode-nye-root body { background-color: #060b1d !important; }
-    #rootBg { position: fixed; inset: 0; height: 100lvh; z-index: -1; background-color: #FFFFFF; }
+    #rootBg { position: fixed; inset: 0; height: 100lvh; z-index: -1; background-color: var(--bg-canvas); }
     html.mode-nye-root #rootBg { background-color: #060b1d !important; }
     html, body {
       margin: 0;
@@ -226,15 +235,6 @@
       cursor: pointer;
       box-shadow: 0 2px 6px rgba(0, 130, 245, 0.45);
     }
-
-    @media (prefers-color-scheme: dark) {
-      html { background-color: #000000; }
-      #rootBg { background-color: #000000; }
-      #sceneContainer { background: linear-gradient(180deg, #000000 0%, #1C1C1E 100%) !important; }
-      html { background-color: #000000 !important; }
-      #rootBg { background-color: #000000 !important; }
-    }
-    body.mode-nye #sceneContainer { background: linear-gradient(180deg, #060b1d 0%, #0d1736 48%, #152242 78%, #1d263b 100%) !important; }
   </style>
 </head>
 <body>
