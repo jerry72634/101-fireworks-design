@@ -840,6 +840,14 @@
         }
         const screen = projectToScreen(burstPos);
         if (!screen.visible) return;
+        // Fixed to the tower face it was placed on: skip if that face points away from camera
+        const faceNormal = new THREE.Vector3(worldPos.x, 0, worldPos.z);
+        if (faceNormal.lengthSq() < 0.0001) faceNormal.set(0, 0, 1);
+        faceNormal.normalize();
+        const toCam = camera.position.clone().sub(burstPos).normalize();
+        if (faceNormal.dot(toCam) <= 0.05) return;
+        const faceTangent = new THREE.Vector3(-faceNormal.z, 0, faceNormal.x);
+        const faceUp = new THREE.Vector3(0, 1, 0);
         state.flashIntensity = 4.2;
         state.flashColor = new THREE.Color(fw.color || '#FFD166');
         fwLight1.color.copy(state.flashColor);
@@ -852,7 +860,7 @@
           const jitter = 0.92 + Math.random() * 0.16;
           particles.push({
             kind:'spark', x:screen.x, y:screen.y,
-            vx: dot.nx * scale * jitter, vy: dot.ny * scale * jitter,
+            vx: 0, vy: 0, _nx: dot.nx, _ny: dot.ny, _jitter: jitter,
             color: dot.color || fw.color,
             size: Math.max(2.4, (dot.size || 5) * 0.5 * 1.5),
             brightness: dot.brightness || 1.1,
@@ -862,6 +870,11 @@
             crackle: Math.random() < 0.22,
             trail: []
           });
+          const _p = particles[particles.length - 1];
+          const _end = burstPos.clone().addScaledVector(faceTangent, _p._nx * 2.2).addScaledVector(faceUp, -_p._ny * 2.2);
+          const _es = projectToScreen(_end);
+          _p.vx = (_es.x - screen.x) * 1.35 * _p._jitter;
+          _p.vy = (_es.y - screen.y) * 1.35 * _p._jitter;
         });
       }
 
