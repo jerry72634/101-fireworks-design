@@ -239,13 +239,19 @@
 
   <!-- ================= DESIGN MODE: BOTTOM FIREWORK DOCK ================= -->
   <div id="designDock"
-    class="fixed bottom-4 left-1/2 z-30 -translate-x-1/2 w-[calc(100%-24px)] max-w-[460px] g2-panel px-4 pt-3 pb-3.5"
+    class="fixed bottom-4 left-1/2 z-30 -translate-x-1/2 w-[calc(100%-24px)] max-w-[460px] g2-panel px-4 pt-4 pb-5"
     style="background-color: var(--surface-panel); color: var(--text-primary);">
 
     <!-- Hint Row -->
     <div class="flex items-center justify-between px-1.5 mb-2 text-xs font-semibold" style="color: var(--text-secondary);">
       <span id="dockHint">先選煙火，再點 101 大樓或頂端放置發射點</span>
       <span id="selectedFwDelay" class="font-bold" style="color: var(--text-primary);">延遲 0.0s</span>
+    </div>
+
+    <!-- Undo / Redo Row -->
+    <div class="flex items-center gap-2 px-1 mb-2.5">
+      <button id="undoBtn" type="button" class="g2-btn g2-pill flex-1 h-10 text-sm font-bold disabled:opacity-35" style="background-color: var(--surface-muted); color: var(--text-primary);">↩ 上一步</button>
+      <button id="redoBtn" type="button" class="g2-btn g2-pill flex-1 h-10 text-sm font-bold disabled:opacity-35" style="background-color: var(--surface-muted); color: var(--text-primary);">下一步 ↪</button>
     </div>
 
     <!-- Firework Presets + Add Custom Button -->
@@ -257,6 +263,7 @@
         +
       </button>
     </div>
+    <div class="text-center text-[10px] mt-2 opacity-50">模型比例參考 MiniWorld3D Taipei 101（CC BY-NC-ND）· printables.com/model/461674</div>
   </div>
 
   <!-- ================= NYE MODE: BOTTOM HINT ================= -->
@@ -514,16 +521,16 @@
 
       // Pure Matte Materials (MeshLambertMaterial: no specular reflection / glossy texture)
       const glassMat = new THREE.MeshLambertMaterial({
-        color: 0x7fa8a0
+        color: 0x8a8f8d
       });
       const baseMat = new THREE.MeshLambertMaterial({
-        color: 0x7fa8a0
+        color: 0x8a8f8d
       });
       const trimMat = new THREE.MeshLambertMaterial({
-        color: 0x7fa8a0
+        color: 0x8a8f8d
       });
       const darkTrimMat = new THREE.MeshLambertMaterial({
-        color: 0x7fa8a0
+        color: 0x8a8f8d
       });
 
       const clickableMeshes = [];
@@ -584,94 +591,79 @@
       }
 
       // 1. Base Pedestal (Trapezoidal with chamfered corners)
-      const baseH = 4.6;
-      const baseGeo = createChamferedBoxGeometry(2.15, 1.48, baseH, 0.22);
+      const baseH = 3.4;
+      const baseGeo = createChamferedBoxGeometry(1.45, 0.98, baseH, 0.20);
       const baseMesh = new THREE.Mesh(baseGeo, baseMat);
       baseMesh.position.y = baseH / 2;
       towerGroup.add(baseMesh);
       clickableMeshes.push(baseMesh);
 
       // Base top collar
-      const baseCollarGeo = createChamferedBoxGeometry(1.52, 1.52, 0.2, 0.22);
+      const baseCollarGeo = createChamferedBoxGeometry(1.00, 1.00, 0.18, 0.20);
       const baseCollar = new THREE.Mesh(baseCollarGeo, trimMat);
       baseCollar.position.y = baseH + 0.1;
       towerGroup.add(baseCollar);
       clickableMeshes.push(baseCollar);
 
       // 2. 8 Iconic Inverted-Trapezoid Bamboo Segments (with chamfered corners & bands)
-      const segHeight = 1.62;
+      const segHeight = 1.55;
       const segStartY = baseH + 0.2;
       for (let i = 0; i < 8; i++) {
         const y = segStartY + i * segHeight + segHeight / 2;
-        const segGeo = createChamferedBoxGeometry(1.22, 1.56, segHeight - 0.1, 0.24);
+        const segGeo = createChamferedBoxGeometry(0.82, 1.02, segHeight - 0.08, 0.20);
         const seg = new THREE.Mesh(segGeo, glassMat);
         seg.position.y = y;
         towerGroup.add(seg);
         clickableMeshes.push(seg);
 
         // Top ledge band of each segment
-        const bandGeo = createChamferedBoxGeometry(1.57, 1.60, 0.12, 0.24);
+        const bandGeo = createChamferedBoxGeometry(1.03, 1.04, 0.10, 0.20);
         const band = new THREE.Mesh(bandGeo, trimMat);
         band.position.y = y + segHeight / 2 - 0.06;
         towerGroup.add(band);
         clickableMeshes.push(band);
 
-        // Decorative Ruyi/Cloud motif blocks on each face center (matte accent)
-        const ruyiGeo = new THREE.BoxGeometry(0.46, 0.32, 0.14);
-        const dirs = [
-          { x: 0, z: 1.42, ry: 0 },
-          { x: 0, z: -1.42, ry: Math.PI },
-          { x: 1.42, z: 0, ry: Math.PI / 2 },
-          { x: -1.42, z: 0, ry: -Math.PI / 2 }
-        ];
-        dirs.forEach((d) => {
-          const ruyi = new THREE.Mesh(ruyiGeo, trimMat);
-          ruyi.position.set(d.x, y + 0.22, d.z);
-          ruyi.rotation.y = d.ry;
-          towerGroup.add(ruyi);
-          clickableMeshes.push(ruyi);
-        });
       }
 
       // 3. Top Crown & Observation Decks (Accurate stepped Taipei 101 top, all clickable!)
       const topY = segStartY + 8 * segHeight;
 
       // 89F / 91F Main Observation Platform
-      const deck1Geo = createChamferedBoxGeometry(1.38, 1.38, 0.52, 0.26);
+      const deck1Geo = createChamferedBoxGeometry(0.92, 0.92, 0.46, 0.24);
       const deck1 = new THREE.Mesh(deck1Geo, baseMat);
       deck1.position.y = topY + 0.26;
       towerGroup.add(deck1);
       clickableMeshes.push(deck1);
 
-      const deck1RimGeo = createChamferedBoxGeometry(1.42, 1.42, 0.1, 0.26);
+      const deck1RimGeo = createChamferedBoxGeometry(0.95, 0.95, 0.09, 0.24);
       const deck1Rim = new THREE.Mesh(deck1RimGeo, trimMat);
       deck1Rim.position.y = topY + 0.54;
       towerGroup.add(deck1Rim);
       clickableMeshes.push(deck1Rim);
 
       // Tapered Communications Crown Tier 1
-      const crown1Geo = createChamferedBoxGeometry(1.06, 0.90, 0.72, 0.28);
+      const crown1Geo = createChamferedBoxGeometry(0.72, 0.60, 0.66, 0.26);
       const crown1 = new THREE.Mesh(crown1Geo, glassMat);
       crown1.position.y = topY + 0.92;
       towerGroup.add(crown1);
       clickableMeshes.push(crown1);
 
       // Tier 2 Collar
-      const crownCollarGeo = createChamferedBoxGeometry(0.94, 0.94, 0.12, 0.28);
+      const crownCollarGeo = createChamferedBoxGeometry(0.63, 0.63, 0.11, 0.26);
       const crownCollar = new THREE.Mesh(crownCollarGeo, darkTrimMat);
       crownCollar.position.y = topY + 1.32;
       towerGroup.add(crownCollar);
       clickableMeshes.push(crownCollar);
 
       // Tier 3 Upper Box
-      const crown2Geo = createChamferedBoxGeometry(0.68, 0.56, 0.78, 0.28);
+      const crown2Geo = createChamferedBoxGeometry(0.46, 0.38, 0.72, 0.26);
       const crown2 = new THREE.Mesh(crown2Geo, baseMat);
       crown2.position.y = topY + 1.76;
       towerGroup.add(crown2);
       clickableMeshes.push(crown2);
 
       // Tier 4 Spire Base
-      const spireBaseGeo = new THREE.CylinderGeometry(0.32, 0.44, 0.55, 8);
+      const spireBaseGeo = new THREE.CylinderGeometry(0.26, 0.36, 0.5, 8);
       spireBaseGeo.rotateY(Math.PI / 8);
       const spireBase = new THREE.Mesh(spireBaseGeo, darkTrimMat);
       spireBase.position.y = topY + 2.40;
@@ -679,16 +671,16 @@
       clickableMeshes.push(spireBase);
 
       // Main Spire (clickable so users can place fireworks anywhere up to the tip!)
-      const spireGeo = new THREE.CylinderGeometry(0.06, 0.22, 3.6, 8);
+      const spireGeo = new THREE.CylinderGeometry(0.035, 0.16, 4.2, 8);
       const spire = new THREE.Mesh(spireGeo, trimMat);
-      spire.position.y = topY + 4.45;
+      spire.position.y = topY + 4.75;
       towerGroup.add(spire);
       clickableMeshes.push(spire);
 
       // Topmost Tip Ball (clickable beacon point)
       const tipBallGeo = new THREE.SphereGeometry(0.14, 12, 12);
       const tipBall = new THREE.Mesh(tipBallGeo, trimMat);
-      tipBall.position.y = topY + 6.28;
+      tipBall.position.y = topY + 6.88;
       towerGroup.add(tipBall);
       clickableMeshes.push(tipBall);
 
@@ -726,11 +718,14 @@
       const screenMat = new THREE.MeshBasicMaterial({ map: screenTex, transparent: true, opacity: 0.95 });
       // Countdown on a single segment, all four faces, flush with the surface
       const screenSegY = segStartY + 5 * segHeight + segHeight / 2;
-      [[0, 1.44, 0], [0, -1.44, Math.PI], [1.44, 0, Math.PI / 2], [-1.44, 0, -Math.PI / 2]].forEach(([x, z, ry]) => {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.35), screenMat);
-        m.position.set(x, screenSegY, z);
+      const segSlope = Math.atan2(1.02 - 0.82, segHeight - 0.08); // exact face slope
+      const segHalfMid = (0.82 + 1.02) / 2;
+      [[0, 1, 0], [0, -1, Math.PI], [1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2]].forEach(([dx, dz, ry]) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.25), screenMat);
+        m.position.set(dx * (segHalfMid + 0.012), screenSegY, dz * (segHalfMid + 0.012));
+        m.rotation.order = 'YXZ';
         m.rotation.y = ry;
-        m.rotation.x = -0.21;
+        m.rotation.x = segSlope;
         towerGroup.add(m);
       });
 
@@ -811,25 +806,19 @@
       }
 
       function spawnFireworkBurst(worldPos, fw) {
-        // Offset burst outward from tower center based on range (100m ≈ 4.5 scene units)
         const burstPos = worldPos.clone();
         const rangeMeters = Math.max(0, Number(fw.range) || 0);
         if (rangeMeters > 0) {
           const outward = new THREE.Vector3(worldPos.x, 0, worldPos.z);
           if (outward.lengthSq() > 0.0001) {
             outward.normalize();
-            const rangeUnits = (rangeMeters / 100) * 4.5;
-            burstPos.addScaledVector(outward, rangeUnits);
+            burstPos.addScaledVector(outward, (rangeMeters / 100) * 4.5);
           } else {
-            // If placed right at the spire tip center, shoot upward slightly
             burstPos.y += (rangeMeters / 100) * 4.5;
           }
         }
-
         const screen = projectToScreen(burstPos);
         if (!screen.visible) return;
-
-        // Flash dynamic light on 101
         state.flashIntensity = 4.2;
         state.flashColor = new THREE.Color(fw.color || '#FFD166');
         fwLight1.color.copy(state.flashColor);
@@ -837,79 +826,94 @@
         fwLight2.color.copy(state.flashColor);
         fwLight2.position.copy(burstPos).add(new THREE.Vector3(0, 0, -2.2));
 
-        const scale = Math.min(window.innerWidth, window.innerHeight) * 0.16;
+        const scale = Math.min(window.innerWidth, window.innerHeight) * 0.17;
+        // core flash
+        particles.push({ kind:'flash', x:screen.x, y:screen.y, vx:0, vy:0, color:fw.color||'#FFD166',
+          size:26, brightness:1.4, delay:0, age:0, life:0.28, trail:[] });
         fw.dots.forEach((dot) => {
-          const vx = dot.nx * scale * (0.9 + Math.random() * 0.25);
-          const vy = dot.ny * scale * (0.9 + Math.random() * 0.25);
+          const jitter = 0.92 + Math.random() * 0.16;
           particles.push({
-            x: screen.x,
-            y: screen.y,
-            px: screen.x,
-            py: screen.y,
-            vx,
-            vy,
+            kind:'spark', x:screen.x, y:screen.y,
+            vx: dot.nx * scale * jitter, vy: dot.ny * scale * jitter,
             color: dot.color || fw.color,
-            size: Math.max(1.8, (dot.size || 5) * 0.55),
+            size: Math.max(1.6, (dot.size || 5) * 0.5),
             brightness: dot.brightness || 1.1,
-            delay: dot.delay || 0,
-            age: 0,
-            life: 1.5 + Math.random() * 0.85
+            delay: dot.delay || 0, age: 0,
+            life: 1.6 + Math.random() * 1.1,
+            twinkle: Math.random() * Math.PI * 2,
+            crackle: Math.random() < 0.22,
+            trail: []
           });
         });
       }
 
       function updateAndDrawParticles(dt) {
-        // Night-sky trail fade
-        if (state.mode === 'nye') {
-          fxCtx.globalCompositeOperation = 'destination-out';
-          fxCtx.fillStyle = 'rgba(0, 0, 0, 0.16)';
-          fxCtx.fillRect(0, 0, window.innerWidth, window.innerHeight);
-          fxCtx.globalCompositeOperation = 'lighter';
-        } else {
+        if (state.mode !== 'nye') {
           fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
           return;
         }
+        fxCtx.globalCompositeOperation = 'destination-out';
+        fxCtx.fillStyle = 'rgba(0,0,0,0.20)';
+        fxCtx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+        fxCtx.globalCompositeOperation = 'lighter';
+        fxCtx.lineCap = 'round';
 
-        const gravity = 82;
-        const drag = Math.pow(0.28, dt);
-
+        const gravity = 95;
+        const drag = Math.pow(0.16, dt);
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
-          if (p.delay > 0) {
-            p.delay -= dt;
-            continue;
-          }
+          if (p.delay > 0) { p.delay -= dt; continue; }
           p.age += dt;
           if (p.age >= p.life) {
-            particles.splice(i, 1);
+            if (p.crackle && p.kind === 'spark') {
+              for (let k = 0; k < 5; k++) {
+                const a = Math.random() * Math.PI * 2, sp = 18 + Math.random() * 42;
+                particles.push({ kind:'spark', x:p.x, y:p.y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
+                  color:'#FFF6D8', size:1.3, brightness:1.3, delay:0, age:0,
+                  life:0.35 + Math.random()*0.3, twinkle:Math.random()*6.28, crackle:false, trail:[] });
+              }
+            }
+            particles.splice(i, 1); continue;
+          }
+          const t = p.age / p.life;
+          if (p.kind === 'flash') {
+            const r = p.size * (0.4 + t * 1.6);
+            const g = fxCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+            g.addColorStop(0, 'rgba(255,255,255,' + (0.85*(1-t)) + ')');
+            g.addColorStop(0.4, p.color);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            fxCtx.globalAlpha = 0.55 * (1 - t);
+            fxCtx.fillStyle = g;
+            fxCtx.beginPath(); fxCtx.arc(p.x, p.y, r, 0, Math.PI*2); fxCtx.fill();
             continue;
           }
-
-          p.px = p.x;
-          p.py = p.y;
+          p.trail.push({ x:p.x, y:p.y });
+          if (p.trail.length > 9) p.trail.shift();
           p.vx *= drag;
           p.vy = p.vy * drag + gravity * dt;
           p.x += p.vx * dt;
           p.y += p.vy * dt;
 
-          const alpha = Math.max(0, 1 - p.age / p.life) * Math.min(1.4, p.brightness);
-
-          // Glowing trail stroke
-          fxCtx.beginPath();
-          fxCtx.moveTo(p.px, p.py);
-          fxCtx.lineTo(p.x, p.y);
-          fxCtx.strokeStyle = p.color;
-          fxCtx.globalAlpha = Math.min(1, alpha * 0.85);
-          fxCtx.lineWidth = p.size;
-          fxCtx.lineCap = 'round';
-          fxCtx.stroke();
-
-          // Pure colored spark dot
-          fxCtx.beginPath();
-          fxCtx.arc(p.x, p.y, p.size * 0.65, 0, Math.PI * 2);
+          const tw = 0.72 + 0.28 * Math.sin(p.twinkle + p.age * 26);
+          const alpha = Math.pow(1 - t, 1.25) * Math.min(1.35, p.brightness) * tw;
+          // tapered trail
+          for (let j = 1; j < p.trail.length; j++) {
+            const f = j / p.trail.length;
+            fxCtx.beginPath();
+            fxCtx.moveTo(p.trail[j-1].x, p.trail[j-1].y);
+            fxCtx.lineTo(p.trail[j].x, p.trail[j].y);
+            fxCtx.strokeStyle = p.color;
+            fxCtx.globalAlpha = Math.min(1, alpha * f * 0.75);
+            fxCtx.lineWidth = Math.max(0.4, p.size * f);
+            fxCtx.stroke();
+          }
+          // glowing head: white core + colored halo
+          fxCtx.globalAlpha = Math.min(1, alpha * 0.5);
           fxCtx.fillStyle = p.color;
+          fxCtx.beginPath(); fxCtx.arc(p.x, p.y, p.size * 1.7, 0, Math.PI*2); fxCtx.fill();
           fxCtx.globalAlpha = Math.min(1, alpha);
-          fxCtx.fill();
+          fxCtx.fillStyle = '#FFFFFF';
+          fxCtx.beginPath(); fxCtx.arc(p.x, p.y, p.size * 0.55, 0, Math.PI*2); fxCtx.fill();
         }
         fxCtx.globalAlpha = 1;
         fxCtx.globalCompositeOperation = 'source-over';
@@ -1022,6 +1026,7 @@
         const hits = raycaster.intersectObjects(clickableMeshes, false);
         if (hits.length === 0) return;
 
+        pushHistory();
         const pt = hits[0].point.clone();
         const markerGeo = new THREE.SphereGeometry(0.24, 14, 14);
         const markerMat = new THREE.MeshBasicMaterial({ color: fw.color });
@@ -1052,6 +1057,7 @@
         const hitMarker = hits[0].object;
         const idx = state.placed.findIndex((p) => p.marker === hitMarker);
         if (idx !== -1) {
+          pushHistory();
           towerGroup.remove(state.placed[idx].marker);
           state.placed.splice(idx, 1);
           updatePlacedCount();
@@ -1060,7 +1066,42 @@
 
       function updatePlacedCount() {
         document.getElementById('placedCountNum').textContent = state.placed.length;
+        document.getElementById('undoBtn').disabled = undoStack.length === 0;
+        document.getElementById('redoBtn').disabled = redoStack.length === 0;
       }
+      const undoStack = [];
+      const redoStack = [];
+      function snapshotPlaced() {
+        return state.placed.map((pl) => ({ fwId: pl.fwId, x: pl.worldPos.x, y: pl.worldPos.y, z: pl.worldPos.z }));
+      }
+      function pushHistory() {
+        undoStack.push(snapshotPlaced());
+        if (undoStack.length > 60) undoStack.shift();
+        redoStack.length = 0;
+      }
+      function restorePlaced(snap) {
+        state.placed.forEach((pl) => towerGroup.remove(pl.marker));
+        state.placed = snap.map((d) => {
+          const fw = state.fireworks.find((f) => f.id === d.fwId);
+          const marker = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14),
+            new THREE.MeshBasicMaterial({ color: fw ? fw.color : '#FFD166' }));
+          marker.position.set(d.x, d.y, d.z);
+          towerGroup.add(marker);
+          return { id: 'p_' + Date.now() + Math.random(), fwId: d.fwId,
+            worldPos: new THREE.Vector3(d.x, d.y, d.z), marker, fired: false };
+        });
+        updatePlacedCount();
+      }
+      document.getElementById('undoBtn').addEventListener('click', () => {
+        if (!undoStack.length) return;
+        redoStack.push(snapshotPlaced());
+        restorePlaced(undoStack.pop());
+      });
+      document.getElementById('redoBtn').addEventListener('click', () => {
+        if (!redoStack.length) return;
+        undoStack.push(snapshotPlaced());
+        restorePlaced(redoStack.pop());
+      });
 
       // ============================================================
       // UI: FIREWORK DOCK
@@ -1151,9 +1192,9 @@
           dirLight.intensity = 0.16;
           rimLight.intensity = 0.22;
           groundMat.color.setHex(0x11172a);
-          glassMat.color.setHex(0x1c3a44);
-          baseMat.color.setHex(0x142b33);
-          trimMat.color.setHex(0x416c70);
+          glassMat.color.setHex(0x3a3f3e);
+          baseMat.color.setHex(0x323736);
+          trimMat.color.setHex(0x555b59);
           starMat.opacity = 0.9;
 
           startNyeSequence();
@@ -1172,9 +1213,9 @@
           dirLight.intensity = 0.65;
           rimLight.intensity = 0.30;
           groundMat.color.setHex(0xe5e7eb);
-          glassMat.color.setHex(0x42838c);
-          baseMat.color.setHex(0x32656e);
-          trimMat.color.setHex(0x8fc2c0);
+          glassMat.color.setHex(0x8a8f8d);
+          baseMat.color.setHex(0x7d8280);
+          trimMat.color.setHex(0x9ba09e);
           starMat.opacity = 0;
           fwLight1.intensity = 0;
           fwLight2.intensity = 0;
