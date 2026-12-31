@@ -590,19 +590,29 @@
       }
 
       // 1. Base Pedestal (Trapezoidal with chamfered corners)
-      const baseH = 2.7;
-      const baseGeo = createChamferedBoxGeometry(1.52, 0.96, baseH, 0.20);
+      const baseH = 3.2;
+      const baseGeo = createChamferedBoxGeometry(1.18, 0.94, baseH, 0.20);
       const baseMesh = new THREE.Mesh(baseGeo, baseMat);
       baseMesh.position.y = baseH / 2;
       towerGroup.add(baseMesh);
       clickableMeshes.push(baseMesh);
 
       // Base top collar
-      const baseCollarGeo = createChamferedBoxGeometry(1.00, 1.00, 0.18, 0.20);
+      const baseCollarGeo = createChamferedBoxGeometry(0.98, 0.98, 0.18, 0.20);
       const baseCollar = new THREE.Mesh(baseCollarGeo, trimMat);
       baseCollar.position.y = baseH + 0.1;
       towerGroup.add(baseCollar);
       clickableMeshes.push(baseCollar);
+
+      // Circular coin ornaments on four faces at top of base
+      [[0, 0.50, 0], [0, -0.50, Math.PI], [0.50, 0, Math.PI / 2], [-0.50, 0, -Math.PI / 2]].forEach(([x, z, ry]) => {
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.07, 32), trimMat);
+        coin.rotation.z = Math.PI / 2;
+        coin.rotation.y = ry;
+        coin.position.set(x, baseH - 0.12, z);
+        towerGroup.add(coin);
+        clickableMeshes.push(coin);
+      });
 
       // 2. 8 Iconic Inverted-Trapezoid Bamboo Segments (with chamfered corners & bands)
       const segHeight = 1.60;
@@ -749,8 +759,8 @@
       const orbit = {
         theta: 0.36,
         phi: 1.24,
-        radius: 36,
-        targetY: 10.8
+        radius: 37,
+        targetY: 11.05
       };
       function updateCamera() {
         const x = orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
