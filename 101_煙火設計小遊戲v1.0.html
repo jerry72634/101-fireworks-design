@@ -514,16 +514,16 @@
 
       // Pure Matte Materials (MeshLambertMaterial: no specular reflection / glossy texture)
       const glassMat = new THREE.MeshLambertMaterial({
-        color: 0x42838c
+        color: 0x7fa8a0
       });
       const baseMat = new THREE.MeshLambertMaterial({
-        color: 0x32656e
+        color: 0x7fa8a0
       });
       const trimMat = new THREE.MeshLambertMaterial({
-        color: 0x8fc2c0
+        color: 0x7fa8a0
       });
       const darkTrimMat = new THREE.MeshLambertMaterial({
-        color: 0x264c54
+        color: 0x7fa8a0
       });
 
       const clickableMeshes = [];
@@ -720,23 +720,29 @@
       // T-Pad LED Countdown Screen on front face of 101
       const screenCanvas = document.createElement('canvas');
       screenCanvas.width = 256;
-      screenCanvas.height = 512;
+      screenCanvas.height = 256;
       const screenCtx = screenCanvas.getContext('2d');
       const screenTex = new THREE.CanvasTexture(screenCanvas);
       const screenMat = new THREE.MeshBasicMaterial({ map: screenTex, transparent: true, opacity: 0.95 });
-      const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 4.4), screenMat);
-      screenMesh.position.set(0, 10.6, 1.56);
-      towerGroup.add(screenMesh);
+      // Countdown on a single segment, all four faces, flush with the surface
+      const screenSegY = segStartY + 5 * segHeight + segHeight / 2;
+      [[0, 1.44, 0], [0, -1.44, Math.PI], [1.44, 0, Math.PI / 2], [-1.44, 0, -Math.PI / 2]].forEach(([x, z, ry]) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.35), screenMat);
+        m.position.set(x, screenSegY, z);
+        m.rotation.y = ry;
+        m.rotation.x = -0.21;
+        towerGroup.add(m);
+      });
 
       function drawTowerScreen(text, subText, accent = '#FAC800') {
-        screenCtx.clearRect(0, 0, 256, 512);
+        screenCtx.clearRect(0, 0, 256, 256);
         screenCtx.fillStyle = state.mode === 'nye' ? 'rgba(4, 10, 28, 0.85)' : 'rgba(15, 38, 46, 0.55)';
-        screenCtx.fillRect(0, 0, 256, 512);
+        screenCtx.fillRect(0, 0, 256, 256);
 
         // LED grid lines
         screenCtx.strokeStyle = 'rgba(255,255,255,0.08)';
         screenCtx.lineWidth = 2;
-        for (let y = 0; y < 512; y += 16) {
+        for (let y = 0; y < 256; y += 16) {
           screenCtx.beginPath();
           screenCtx.moveTo(0, y);
           screenCtx.lineTo(256, y);
@@ -750,13 +756,13 @@
         screenCtx.shadowBlur = 24;
         screenCtx.fillStyle = accent;
         screenCtx.font = text.length <= 2 ? '900 160px Inter, sans-serif' : '800 58px Inter, sans-serif';
-        screenCtx.fillText(text, 128, 230);
+        screenCtx.fillText(text, 128, 108);
 
         if (subText) {
           screenCtx.shadowBlur = 10;
           screenCtx.fillStyle = '#FFFFFF';
           screenCtx.font = '700 32px Inter, sans-serif';
-          screenCtx.fillText(subText, 128, 340);
+          screenCtx.fillText(subText, 128, 196);
         }
         screenTex.needsUpdate = true;
       }
