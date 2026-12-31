@@ -840,7 +840,7 @@
         faceNormal.normalize();
         const rangeMeters = Math.max(0, Number(fw.range)||0);
         if (rangeMeters>0) burstPos.addScaledVector(faceNormal,(rangeMeters/100)*4.5);
-        const faceTangent = new THREE.Vector3(-faceNormal.z,0,faceNormal.x);
+        const faceTangent = new THREE.Vector3(faceNormal.z,0,-faceNormal.x);
         const faceUp = new THREE.Vector3(0,1,0);
         state.flashIntensity=4.2; state.flashColor=new THREE.Color(fw.color||'#FFD166');
         fwLight1.color.copy(state.flashColor); fwLight1.position.copy(burstPos).addScaledVector(faceNormal,2.2);
