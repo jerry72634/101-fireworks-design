@@ -646,14 +646,14 @@
         return m;
       };
       // Crown above 8th segment: taller, like the reference (disc bowl + slim ringed spire)
-      // Continuous inward trapezoid crown (green-line profile: one sloped face, no steps)
-      addPart(createChamferedBoxGeometry(0.82, 0.84, 0.14, 0.24), trimMat, 0.14);
-      addPart(createChamferedBoxGeometry(0.78, 0.46, 2.01, 0.26), glassMat, 2.01);
-      // Bowl-shaped circular disc (lathe profile: narrow foot flaring to rim)
+      // Crown trapezoid: narrow at bottom, flaring outward upward (like bamboo segments)
+      addPart(createChamferedBoxGeometry(0.60, 0.62, 0.14, 0.24), trimMat, 0.14);
+      addPart(createChamferedBoxGeometry(0.54, 0.78, 2.01, 0.26), glassMat, 2.01);
+      // Solid bowl-shaped circular disc (closed lathe profile with thickness, opaque)
       const bowlPts = [];
-      [[0.30,0],[0.34,0.05],[0.42,0.12],[0.52,0.20],[0.58,0.27],[0.59,0.31]].forEach(([r,y]) => bowlPts.push(new THREE.Vector2(r,y)));
+      [[0,0],[0.34,0],[0.46,0.06],[0.56,0.16],[0.59,0.24],[0.59,0.31],[0.54,0.31],[0.44,0.27],[0.28,0.25],[0,0.25]].forEach(([r,y]) => bowlPts.push(new THREE.Vector2(r,y)));
       const bowlGeo = new THREE.LatheGeometry(bowlPts, 48); bowlGeo.translate(0, -0.155, 0); addPart(bowlGeo, trimMat, 0.31);
-      const discRim = new THREE.Mesh(new THREE.TorusGeometry(0.585, 0.028, 10, 48), darkTrimMat);
+      const discRim = new THREE.Mesh(new THREE.TorusGeometry(0.575, 0.035, 10, 48), darkTrimMat);
       discRim.rotation.x = Math.PI / 2;
       discRim.position.y = cy - 0.015;
       towerGroup.add(discRim);
