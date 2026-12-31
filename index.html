@@ -514,16 +514,16 @@
 
       // Pure Matte Materials (MeshLambertMaterial: no specular reflection / glossy texture)
       const glassMat = new THREE.MeshLambertMaterial({
-        color: 0x7fa8a0
+        color: 0x9aa3a1
       });
       const baseMat = new THREE.MeshLambertMaterial({
-        color: 0x7fa8a0
+        color: 0x9aa3a1
       });
       const trimMat = new THREE.MeshLambertMaterial({
-        color: 0x7fa8a0
+        color: 0x9aa3a1
       });
       const darkTrimMat = new THREE.MeshLambertMaterial({
-        color: 0x7fa8a0
+        color: 0x9aa3a1
       });
 
       const clickableMeshes = [];
@@ -585,14 +585,14 @@
 
       // 1. Base Pedestal (Trapezoidal with chamfered corners)
       const baseH = 4.6;
-      const baseGeo = createChamferedBoxGeometry(2.15, 1.48, baseH, 0.22);
+      const baseGeo = createChamferedBoxGeometry(1.65, 1.12, baseH, 0.22);
       const baseMesh = new THREE.Mesh(baseGeo, baseMat);
       baseMesh.position.y = baseH / 2;
       towerGroup.add(baseMesh);
       clickableMeshes.push(baseMesh);
 
       // Base top collar
-      const baseCollarGeo = createChamferedBoxGeometry(1.52, 1.52, 0.2, 0.22);
+      const baseCollarGeo = createChamferedBoxGeometry(1.16, 1.16, 0.2, 0.22);
       const baseCollar = new THREE.Mesh(baseCollarGeo, trimMat);
       baseCollar.position.y = baseH + 0.1;
       towerGroup.add(baseCollar);
@@ -603,68 +603,53 @@
       const segStartY = baseH + 0.2;
       for (let i = 0; i < 8; i++) {
         const y = segStartY + i * segHeight + segHeight / 2;
-        const segGeo = createChamferedBoxGeometry(1.22, 1.56, segHeight - 0.1, 0.24);
+        const segGeo = createChamferedBoxGeometry(0.94, 1.18, segHeight - 0.1, 0.24);
         const seg = new THREE.Mesh(segGeo, glassMat);
         seg.position.y = y;
         towerGroup.add(seg);
         clickableMeshes.push(seg);
 
         // Top ledge band of each segment
-        const bandGeo = createChamferedBoxGeometry(1.57, 1.60, 0.12, 0.24);
+        const bandGeo = createChamferedBoxGeometry(1.19, 1.21, 0.12, 0.24);
         const band = new THREE.Mesh(bandGeo, trimMat);
         band.position.y = y + segHeight / 2 - 0.06;
         towerGroup.add(band);
         clickableMeshes.push(band);
 
-        // Decorative Ruyi/Cloud motif blocks on each face center (matte accent)
-        const ruyiGeo = new THREE.BoxGeometry(0.46, 0.32, 0.14);
-        const dirs = [
-          { x: 0, z: 1.42, ry: 0 },
-          { x: 0, z: -1.42, ry: Math.PI },
-          { x: 1.42, z: 0, ry: Math.PI / 2 },
-          { x: -1.42, z: 0, ry: -Math.PI / 2 }
-        ];
-        dirs.forEach((d) => {
-          const ruyi = new THREE.Mesh(ruyiGeo, trimMat);
-          ruyi.position.set(d.x, y + 0.22, d.z);
-          ruyi.rotation.y = d.ry;
-          towerGroup.add(ruyi);
-          clickableMeshes.push(ruyi);
-        });
       }
 
       // 3. Top Crown & Observation Decks (Accurate stepped Taipei 101 top, all clickable!)
       const topY = segStartY + 8 * segHeight;
 
       // 89F / 91F Main Observation Platform
-      const deck1Geo = createChamferedBoxGeometry(1.38, 1.38, 0.52, 0.26);
+      const deck1Geo = createChamferedBoxGeometry(1.05, 1.05, 0.52, 0.26);
       const deck1 = new THREE.Mesh(deck1Geo, baseMat);
       deck1.position.y = topY + 0.26;
       towerGroup.add(deck1);
       clickableMeshes.push(deck1);
 
-      const deck1RimGeo = createChamferedBoxGeometry(1.42, 1.42, 0.1, 0.26);
+      const deck1RimGeo = createChamferedBoxGeometry(1.08, 1.08, 0.1, 0.26);
       const deck1Rim = new THREE.Mesh(deck1RimGeo, trimMat);
       deck1Rim.position.y = topY + 0.54;
       towerGroup.add(deck1Rim);
       clickableMeshes.push(deck1Rim);
 
       // Tapered Communications Crown Tier 1
-      const crown1Geo = createChamferedBoxGeometry(1.06, 0.90, 0.72, 0.28);
+      const crown1Geo = createChamferedBoxGeometry(0.82, 0.70, 0.72, 0.28);
       const crown1 = new THREE.Mesh(crown1Geo, glassMat);
       crown1.position.y = topY + 0.92;
       towerGroup.add(crown1);
       clickableMeshes.push(crown1);
 
       // Tier 2 Collar
-      const crownCollarGeo = createChamferedBoxGeometry(0.94, 0.94, 0.12, 0.28);
+      const crownCollarGeo = createChamferedBoxGeometry(0.73, 0.73, 0.12, 0.28);
       const crownCollar = new THREE.Mesh(crownCollarGeo, darkTrimMat);
       crownCollar.position.y = topY + 1.32;
       towerGroup.add(crownCollar);
       clickableMeshes.push(crownCollar);
 
       // Tier 3 Upper Box
-      const crown2Geo = createChamferedBoxGeometry(0.68, 0.56, 0.78, 0.28);
+      const crown2Geo = createChamferedBoxGeometry(0.53, 0.44, 0.78, 0.28);
       const crown2 = new THREE.Mesh(crown2Geo, baseMat);
       crown2.position.y = topY + 1.76;
       towerGroup.add(crown2);
@@ -726,11 +711,11 @@
       const screenMat = new THREE.MeshBasicMaterial({ map: screenTex, transparent: true, opacity: 0.95 });
       // Countdown on a single segment, all four faces, flush with the surface
       const screenSegY = segStartY + 5 * segHeight + segHeight / 2;
-      [[0, 1.44, 0], [0, -1.44, Math.PI], [1.44, 0, Math.PI / 2], [-1.44, 0, -Math.PI / 2]].forEach(([x, z, ry]) => {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.35), screenMat);
+      [[0, 1.075, 0], [0, -1.075, Math.PI], [1.075, 0, Math.PI / 2], [-1.075, 0, -Math.PI / 2]].forEach(([x, z, ry]) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.3), screenMat);
         m.position.set(x, screenSegY, z);
         m.rotation.y = ry;
-        m.rotation.x = -0.21;
+        m.rotateX(-0.157);
         towerGroup.add(m);
       });
 
