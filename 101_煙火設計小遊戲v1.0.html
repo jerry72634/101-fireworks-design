@@ -49,9 +49,9 @@
     }
 
     html { background-color: #FFFFFF; }
-    html.mode-nye-root, html.mode-nye-root body { background-color: #060b1d; }
+    html.mode-nye-root, html.mode-nye-root body { background-color: #060b1d !important; }
     #rootBg { position: fixed; inset: 0; height: 100lvh; z-index: -1; background-color: #FFFFFF; }
-    html.mode-nye-root #rootBg { background-color: #060b1d; }
+    html.mode-nye-root #rootBg { background-color: #060b1d !important; }
     html, body {
       margin: 0;
       padding: 0;
@@ -75,7 +75,6 @@
       overflow: hidden;
       touch-action: none;
       background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
-      transition: background 0.8s ease;
     }
     body.mode-nye #sceneContainer {
       background: linear-gradient(180deg, #060b1d 0%, #0d1736 48%, #152242 78%, #1d263b 100%);
@@ -594,19 +593,27 @@
       }
 
       // 1. Base Pedestal (Trapezoidal with chamfered corners)
-      const baseH = 2.7;
-      const baseGeo = createChamferedBoxGeometry(1.52, 0.96, baseH, 0.20);
+      const baseH = 3.2;
+      const baseGeo = createChamferedBoxGeometry(1.18, 0.94, baseH, 0.20);
       const baseMesh = new THREE.Mesh(baseGeo, baseMat);
       baseMesh.position.y = baseH / 2;
       towerGroup.add(baseMesh);
       clickableMeshes.push(baseMesh);
 
       // Base top collar
-      const baseCollarGeo = createChamferedBoxGeometry(1.00, 1.00, 0.18, 0.20);
+      const baseCollarGeo = createChamferedBoxGeometry(0.96, 0.96, 0.18, 0.20);
       const baseCollar = new THREE.Mesh(baseCollarGeo, trimMat);
       baseCollar.position.y = baseH + 0.1;
       towerGroup.add(baseCollar);
       clickableMeshes.push(baseCollar);
+      // Round coin ornaments on all four faces at top of base
+      [[0,0.985,0],[0,-0.985,Math.PI],[0.985,0,Math.PI/2],[-0.985,0,-Math.PI/2]].forEach(([x,z,ry]) => {
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 32), trimMat);
+        coin.rotation.x = Math.PI / 2; coin.rotation.z = ry;
+        coin.position.set(x, baseH - 0.28, z);
+        if (Math.abs(x) > 0) { coin.rotation.set(0, 0, Math.PI / 2); }
+        towerGroup.add(coin); clickableMeshes.push(coin);
+      });
 
       // 2. 8 Iconic Inverted-Trapezoid Bamboo Segments (with chamfered corners & bands)
       const segHeight = 1.60;
@@ -641,13 +648,14 @@
       };
       // Crown above 8th segment: taller, like the reference (disc bowl + slim ringed spire)
       // Continuous inward trapezoid crown (green-line profile: one sloped face, no steps)
-      addPart(createChamferedBoxGeometry(0.82, 0.84, 0.14, 0.24), trimMat, 0.14);
-      addPart(createChamferedBoxGeometry(0.78, 0.46, 2.01, 0.26), glassMat, 2.01);
+      addPart(createChamferedBoxGeometry(0.60, 0.62, 0.14, 0.24), trimMat, 0.14);
+      addPart(createChamferedBoxGeometry(0.54, 0.78, 2.01, 0.26), glassMat, 2.01); // crown flares outward upward like bamboo
       // Bowl-shaped circular disc (lathe profile: narrow foot flaring to rim)
       const bowlPts = [];
-      [[0.30,0],[0.34,0.05],[0.42,0.12],[0.52,0.20],[0.58,0.27],[0.59,0.31]].forEach(([r,y]) => bowlPts.push(new THREE.Vector2(r,y)));
+      [[0,0],[0.30,0],[0.34,0.05],[0.42,0.12],[0.52,0.20],[0.58,0.27],[0.59,0.31],[0,0.31]].forEach(([r,y]) => bowlPts.push(new THREE.Vector2(r,y)));
       const bowlGeo = new THREE.LatheGeometry(bowlPts, 48); bowlGeo.translate(0, -0.155, 0); addPart(bowlGeo, trimMat, 0.31);
-      const discRim = new THREE.Mesh(new THREE.TorusGeometry(0.585, 0.028, 10, 48), darkTrimMat);
+      trimMat.side = THREE.DoubleSide;
+      const discRim = new THREE.Mesh(new THREE.TorusGeometry(0.585, 0.04, 10, 48), darkTrimMat);
       discRim.rotation.x = Math.PI / 2;
       discRim.position.y = cy - 0.015;
       towerGroup.add(discRim);
@@ -754,7 +762,7 @@
         theta: 0.36,
         phi: 1.24,
         radius: 36,
-        targetY: 10.8
+        targetY: 11.1
       };
       function updateCamera() {
         const x = orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
@@ -1189,6 +1197,9 @@
           setEraserMode(false);
           state.transitionT = 0;
           document.documentElement.classList.add('mode-nye-root');
+          document.documentElement.style.backgroundColor = '#060b1d';
+          document.body.style.backgroundColor = '#060b1d';
+          document.getElementById('rootBg').style.backgroundColor = '#060b1d';
           document.getElementById('themeColorMeta').setAttribute('content', '#060b1d');
           modeToggleBtn.textContent = '設計';
           designDock.classList.add('hidden');
@@ -1204,6 +1215,8 @@
           sceneContainer.style.background = '';
           document.documentElement.classList.remove('mode-nye-root');
           document.documentElement.style.backgroundColor = '';
+          document.body.style.backgroundColor = '';
+          document.getElementById('rootBg').style.backgroundColor = '';
           document.getElementById('themeColorMeta').setAttribute('content', '#FFFFFF');
           document.body.classList.remove('mode-nye');
           modeToggleBtn.textContent = '跨年';
@@ -1460,8 +1473,6 @@
           const top = mix(mix(dayTop, duskTop, k1), nightTop, k2);
           const bot = mix(mix(dayBot, duskBot, k1), nightBot, k2);
           sceneContainer.style.background = `linear-gradient(180deg, ${rgb(top)} 0%, ${rgb(bot)} 100%)`;
-          document.documentElement.style.backgroundColor = rgb(top);
-          document.getElementById('themeColorMeta').setAttribute('content', rgb(top));
           ambientLight.intensity = lerp(0.85, 0.28, t);
           dirLight.intensity = lerp(0.65, 0.16, t);
           rimLight.intensity = lerp(0.30, 0.22, t);
