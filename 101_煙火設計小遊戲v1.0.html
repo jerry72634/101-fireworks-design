@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF">
+  <title>101.Fw - 台北 101 煙火設計小遊戲</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #FFFFFF;
+      --surface-panel: rgba(241, 241, 246, 0.92);
+      --surface-muted: #E4E4E9;
+      --surface-elevated: #FFFFFF;
+      --text-primary: #1A1A1E;
+      --text-secondary: rgba(26, 26, 30, 0.68);
+      --border-subtle: rgba(0, 0, 0, 0.08);
+    }
+
+    body.mode-nye {
+      --bg-canvas: #070d1f;
+      --surface-panel: rgba(22, 28, 48, 0.84);
+      --surface-muted: rgba(255, 255, 255, 0.14);
+      --surface-elevated: #1e2742;
+      --text-primary: #F5F5F7;
+      --text-secondary: rgba(245, 245, 247, 0.72);
+      --border-subtle: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+      touch-action: none;
+      transition: background-color 0.6s ease, color 0.4s ease;
+    }
+
+    /* Fullscreen WebGL container */
+    #sceneContainer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: none;
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      transition: background 0.8s ease;
+    }
+    body.mode-nye #sceneContainer {
+      background: linear-gradient(180deg, #060b1d 0%, #0d1736 48%, #152242 78%, #1d263b 100%);
+    }
+
+    /* 2D Overlay canvas for crisp firework trails & bloom particles */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* G2 continuous-feel corner radius & soft floating shadows */
+    .g2-pill { border-radius: 9999px; }
+    .g2-panel {
+      border-radius: 32px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    .g2-modal {
+      border-radius: 34px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28), 0 4px 16px rgba(0, 0, 0, 0.12);
+    }
+    .g2-btn {
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.10), 0 1px 3px rgba(0, 0, 0, 0.06);
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), filter 0.12s ease;
+    }
+    .g2-btn:active { transform: scale(0.94); }
+    .g2-card-sm { border-radius: 12px; }
+    .g2-card-md { border-radius: 22px; }
+
+    /* Checkerboard for transparent firework shape canvas */
+    .checkerboard {
+      background-image:
+        linear-gradient(45deg, #d8d8de 25%, transparent 25%),
+        linear-gradient(-45deg, #d8d8de 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #d8d8de 75%),
+        linear-gradient(-45deg, transparent 75%, #d8d8de 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-color: #f4f4f8;
+    }
+    body.mode-nye .checkerboard {
+      background-image:
+        linear-gradient(45deg, #252c44 25%, transparent 25%),
+        linear-gradient(-45deg, #252c44 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #252c44 75%),
+        linear-gradient(-45deg, transparent 75%, #252c44 75%);
+      background-color: #171c2e;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Logo interactive wrapper */
+    .logo-wrapper {
+      position: fixed;
+      left: 50%;
+      top: 14px;
+      transform: translateX(-50%);
+      z-index: 30;
+    }
+    #logoBtn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 44px;
+      padding: 0 14px;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      color: var(--text-primary);
+    }
+
+    button {
+      touch-action: manipulation;
+    }
+
+    /* Speed badge */
+    #speedBadge {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #speedBadge.visible {
+      opacity: 1;
+      transform: translateX(-50%) scale(1.05);
+    }
+
+    /* Custom range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0082F5;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 130, 245, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Three.js Scene -->
+  <div id="sceneContainer"></div>
+  <!-- 2D Firework Trails & Glow Particle Canvas -->
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- 2x Fast Forward Indicator -->
+  <div id="speedBadge" class="g2-pill px-4 py-1.5 bg-[#FAC800] text-[#1A1A1E] text-xs font-extrabold tracking-wider shadow-lg">
+    ▶▶ 2× 快進中
+  </div>
+
+  <!-- ================= TOP CENTER LOGO ================= -->
+  <div class="logo-wrapper">
+    <button id="logoBtn" type="button" aria-label="101 Fireworks Logo">
+      <span class="flex h-7 w-7 items-center justify-center rounded-full bg-[#FAC800] text-[#1A1A1E] text-xs font-black shadow-sm">
+        101
+      </span>
+      <span class="text-xl font-extrabold tracking-tight">.Fw</span>
+    </button>
+  </div>
+
+  <!-- ================= TOP LEFT: STATS & CLEAR (Design mode) ================= -->
+  <div class="fixed left-4 top-4 z-30 flex items-center gap-2">
+    <div id="placedCounter" class="g2-pill flex h-11 items-center gap-1.5 px-4 text-sm font-bold shadow-sm"
+      style="background-color: var(--surface-panel); color: var(--text-primary); backdrop-filter: blur(14px);">
+      <span>🎆</span>
+      <span id="placedCountNum">0</span>
+    </div>
+    <button id="eraserBtn" type="button" title="橡皮擦：點擊或滑過煙火即可單顆收回"
+      class="g2-btn g2-pill flex h-11 w-11 items-center justify-center text-base font-bold transition-colors"
+      style="background-color: var(--surface-muted); color: var(--text-primary);">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.8 2.4c.8-.8 2-.8 2.8 0L21.6 7.4c.8.8.8 2 0 2.8L11 20"></path>
+        <path d="M6.5 12.5l5 5"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ================= TOP RIGHT CONTROLS ================= -->
+  <div class="fixed right-4 top-4 z-30 flex items-center gap-2.5">
+    <!-- Mode Switch Pill: #FAC800 (跨年 / 設計) -->
+    <button id="modeToggleBtn" type="button"
+      class="g2-btn g2-pill h-11 px-6 bg-[#FAC800] text-[#1A1A1E] text-base font-bold tracking-wide">
+      跨年
+    </button>
+  </div>
+
+  <!-- ================= DESIGN MODE: BOTTOM FIREWORK DOCK ================= -->
+  <div id="designDock"
+    class="fixed bottom-4 left-1/2 z-30 -translate-x-1/2 w-[calc(100%-24px)] max-w-[460px] g2-panel px-4 pt-3 pb-3.5"
+    style="background-color: var(--surface-panel); color: var(--text-primary);">
+
+    <!-- Hint Row -->
+    <div class="flex items-center justify-between px-1.5 mb-2 text-xs font-semibold" style="color: var(--text-secondary);">
+      <span id="dockHint">先選煙火，再點 101 大樓或頂端放置發射點</span>
+      <span id="selectedFwDelay" class="font-bold" style="color: var(--text-primary);">延遲 0.0s</span>
+    </div>
+
+    <!-- Firework Presets + Add Custom Button -->
+    <div class="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1.5 px-1">
+      <div id="fireworkList" class="flex items-center gap-2.5 shrink-0"></div>
+      <button id="addFireworkBtn" type="button" title="自製煙火"
+        class="g2-btn g2-pill shrink-0 flex h-12 w-12 items-center justify-center text-2xl font-light"
+        style="background-color: var(--surface-muted); color: var(--text-primary);">
+        +
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= NYE MODE: BOTTOM HINT ================= -->
+  <div id="nyeDock" class="hidden fixed bottom-5 left-1/2 z-30 -translate-x-1/2 flex items-center gap-2.5">
+    <div class="g2-pill px-4 py-2 text-xs font-bold shadow-lg"
+      style="background-color: rgba(20, 26, 46, 0.78); color: #F5F5F7; backdrop-filter: blur(12px);">
+      按住空白處 2× 快進 · 拖曳旋轉 / 縮放
+    </div>
+    <button id="replayBtn" type="button"
+      class="g2-btn g2-pill px-4 py-2 text-xs font-bold bg-[#0082F5] text-white shadow-lg">
+      重播倒數
+    </button>
+  </div>
+
+  <!-- ================= CUSTOM FIREWORK MAKER MODAL ================= -->
+  <div id="fwModalBackdrop" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[3px] p-3">
+    <div id="fwModalCard"
+      class="w-full max-w-[390px] max-h-[92vh] overflow-y-auto no-scrollbar g2-modal p-4 sm:p-5"
+      style="background-color: var(--surface-panel); color: var(--text-primary);">
+
+      <!-- Header -->
+      <div class="relative flex items-center justify-center pb-3 border-b" style="border-color: var(--border-subtle);">
+        <button id="fwModalClose" type="button"
+          class="absolute left-0 flex h-9 w-9 items-center justify-center g2-pill text-sm font-bold"
+          style="background-color: var(--surface-muted); color: var(--text-primary);">✕</button>
+        <h2 class="text-lg font-extrabold tracking-wide">自製煙火</h2>
+        <button id="fwCanvasClear" type="button"
+          class="absolute right-0 g2-pill px-3 h-8 text-xs font-bold"
+          style="background-color: var(--surface-muted); color: var(--text-primary);">清空</button>
+      </div>
+
+      <!-- Name & Overall Delay -->
+      <div class="grid grid-cols-3 gap-2 my-3 text-sm font-semibold">
+        <div class="flex flex-col gap-1">
+          <label class="text-xs" style="color: var(--text-secondary);">煙火名稱</label>
+          <input id="fwNameInput" type="text" maxlength="8" value="自製煙火"
+            class="g2-card-sm px-2.5 py-1.5 text-sm font-bold outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
+            style="background-color: var(--surface-elevated); color: var(--text-primary);" />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="text-xs" style="color: var(--text-secondary);">延遲 (秒)</label>
+          <input id="fwDelayInput" type="number" min="0" max="60" step="0.5" value="0"
+            class="g2-card-sm px-2.5 py-1.5 text-sm font-bold text-center outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
+            style="background-color: var(--surface-elevated); color: var(--text-primary);" />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="text-xs" style="color: var(--text-secondary);">射程 (公尺)</label>
+          <input id="fwRangeInput" type="number" min="0" max="300" step="10" value="0"
+            class="g2-card-sm px-2.5 py-1.5 text-sm font-bold text-center outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
+            style="background-color: var(--surface-elevated); color: var(--text-primary);" />
+        </div>
+      </div>
+
+      <!-- Transparent Shape Drawing Canvas -->
+      <div class="relative w-full aspect-square max-h-[240px] mx-auto checkerboard g2-card-md overflow-hidden border shadow-inner"
+        style="border-color: var(--border-subtle);">
+        <canvas id="fwShapeCanvas" class="w-full h-full block touch-none cursor-crosshair"></canvas>
+        <!-- Center crosshair guide -->
+        <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-25">
+          <div class="w-full h-px bg-gray-500"></div>
+        </div>
+        <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-25">
+          <div class="h-full w-px bg-gray-500"></div>
+        </div>
+      </div>
+      <div class="text-center text-[11px] font-semibold mt-1.5 mb-2.5" style="color: var(--text-secondary);">
+        在透明畫布上點擊或拖曳，繪製煙火點點分布（中心為爆炸原點）
+      </div>
+
+      <!-- Particle Brush Controls -->
+      <div class="g2-card-md p-3 mb-3 flex flex-col gap-2.5" style="background-color: var(--surface-elevated);">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span>自製筆刷設定</span>
+          <div class="flex items-center gap-1.5">
+            <span style="color: var(--text-secondary);">顏色</span>
+            <input id="brushColorInput" type="color" value="#ffdd44"
+              class="h-6 w-8 rounded border-0 cursor-pointer bg-transparent" />
+          </div>
+        </div>
+
+        <!-- Size -->
+        <div class="flex items-center gap-2 text-xs font-semibold">
+          <span class="w-14 shrink-0" style="color: var(--text-secondary);">點點大小</span>
+          <input id="brushSizeInput" type="range" min="2" max="14" step="1" value="6" class="flex-1" />
+          <span id="brushSizeVal" class="w-7 text-right font-bold">6</span>
+        </div>
+
+        <!-- Brightness -->
+        <div class="flex items-center gap-2 text-xs font-semibold">
+          <span class="w-14 shrink-0" style="color: var(--text-secondary);">點點亮度</span>
+          <input id="brushBrightInput" type="range" min="0.3" max="1.5" step="0.1" value="1.0" class="flex-1" />
+          <span id="brushBrightVal" class="w-7 text-right font-bold">1.0</span>
+        </div>
+
+        <!-- Per-dot Delay -->
+        <div class="flex items-center gap-2 text-xs font-semibold">
+          <span class="w-14 shrink-0" style="color: var(--text-secondary);">點延遲(s)</span>
+          <input id="brushDelayInput" type="range" min="0" max="2.5" step="0.1" value="0" class="flex-1" />
+          <span id="brushDelayVal" class="w-7 text-right font-bold">0.0</span>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="flex items-center justify-end gap-2.5 pt-2 border-t" style="border-color: var(--border-subtle);">
+        <button id="fwSaveBtn" type="button"
+          class="g2-btn g2-pill h-11 w-full bg-[#0082F5] text-white text-sm font-bold">
+          保存並選用煙火
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-50 g2-pill px-4 py-2 text-xs font-bold text-white bg-black/75 backdrop-blur-md opacity-0 transition-opacity duration-200"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // TOAST HELPER
+      // ============================================================
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('opacity-0'), 1800);
+      }
+
+      // ============================================================
+      // PRESET FIREWORKS GENERATOR
+      // Each dot: { nx, ny (-1..1), color, size (2..14), brightness (0.3..1.5), delay (sec) }
+      // ============================================================
+      function makeRing(count, radius, color, size, brightness, delay) {
+        const dots = [];
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2;
+          dots.push({
+            nx: Math.cos(a) * radius,
+            ny: Math.sin(a) * radius,
+            color, size, brightness, delay
+          });
+        }
+        return dots;
+      }
+
+      function makePresetFireworks() {
+        // 1. Gold Crown (金冠)
+        const goldDots = [];
+        for (let r = 0.25; r <= 0.9; r += 0.22) {
+          goldDots.push(...makeRing(14, r, r > 0.6 ? '#FFD166' : '#FFF3B0', 5.5, 1.3, r * 0.12));
+        }
+
+        // 2. Neon Dual Ring (霓虹環)
+        const neonDots = [
+          ...makeRing(18, 0.85, '#00F5D4', 5, 1.2, 0.0),
+          ...makeRing(12, 0.45, '#FF4D94', 6, 1.3, 0.18)
+        ];
+
+        // 3. Heart (愛心)
+        const heartDots = [];
+        for (let i = 0; i < 28; i++) {
+          const t = (i / 28) * Math.PI * 2;
+          const x = 16 * Math.pow(Math.sin(t), 3) / 18;
+          const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 18;
+          heartDots.push({ nx: x, ny: y, color: '#FF3B7F', size: 6, brightness: 1.35, delay: 0 });
+        }
+
+        // 4. Willow (柳樹)
+        const willowDots = [];
+        for (let i = 0; i < 32; i++) {
+          const a = (i / 32) * Math.PI * 2;
+          const r = 0.35 + (i % 3) * 0.25;
+          willowDots.push({
+            nx: Math.cos(a) * r,
+            ny: Math.sin(a) * r * 0.65 - 0.15,
+            color: i % 2 === 0 ? '#FFE66D' : '#F4A261',
+            size: 4.5, brightness: 1.15, delay: (i % 3) * 0.1
+          });
+        }
+
+        // 5. Rainbow Burst (彩虹)
+        const palette = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#6A4C93'];
+        const rainbowDots = [];
+        palette.forEach((c, idx) => {
+          rainbowDots.push(...makeRing(10 + idx * 2, 0.2 + idx * 0.17, c, 5.5, 1.25, idx * 0.12));
+        });
+
+        return [
+          { id: 'fw_gold', name: '金冠', color: '#FFD166', delay: 0, range: 0, dots: goldDots },
+          { id: 'fw_neon', name: '霓虹環', color: '#00F5D4', delay: 0.5, range: 0, dots: neonDots },
+          { id: 'fw_heart', name: '愛心', color: '#FF3B7F', delay: 1.0, range: 0, dots: heartDots },
+          { id: 'fw_willow', name: '柳樹', color: '#F4A261', delay: 1.5, range: 0, dots: willowDots },
+          { id: 'fw_rainbow', name: '彩虹', color: '#8AC926', delay: 2.0, range: 0, dots: rainbowDots }
+        ];
+      }
+
+      // ============================================================
+      // APPLICATION STATE
+      // ============================================================
+      const state = {
+        mode: 'design', // 'design' | 'nye'
+        isEraser: false, // true when eraser tool is active
+        fireworks: makePresetFireworks(),
+        selectedFwId: 'fw_gold',
+        editingFwId: null, // null when creating a new firework
+        placed: [], // { id, fwId, worldPos: THREE.Vector3, marker: THREE.Mesh, fired: boolean }
+        countdown: 10,
+        nyeElapsed: 0,
+        isFastForward: false,
+        lastCountdownInt: 11,
+        flashIntensity: 0,
+        flashColor: new THREE.Color('#FFD166')
+      };
+
+      // ============================================================
+      // THREE.JS SCENE: ACCURATE CHAMFERED TAIPEI 101 MODEL (MATTE)
+      // ============================================================
+      const sceneContainer = document.getElementById('sceneContainer');
+      const scene = new THREE.Scene();
+
+      // Increased far clipping plane so unrestricted zooming out works seamlessly
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      sceneContainer.appendChild(renderer.domElement);
+
+      // Soft, non-reflective ambient & directional lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
+      dirLight.position.set(14, 28, 20);
+      scene.add(dirLight);
+
+      const rimLight = new THREE.DirectionalLight(0x99ccff, 0.30);
+      rimLight.position.set(-16, 12, -16);
+      scene.add(rimLight);
+
+      // Dynamic firework illumination point lights (matte diffuse response only)
+      const fwLight1 = new THREE.PointLight(0xffd166, 0, 32, 1.4);
+      fwLight1.position.set(0, 14, 4);
+      scene.add(fwLight1);
+
+      const fwLight2 = new THREE.PointLight(0x00f5d4, 0, 32, 1.4);
+      fwLight2.position.set(0, 20, -4);
+      scene.add(fwLight2);
+
+      // Taipei 101 Group
+      const towerGroup = new THREE.Group();
+      scene.add(towerGroup);
+
+      // Pure Matte Materials (MeshLambertMaterial: no specular reflection / glossy texture)
+      const glassMat = new THREE.MeshLambertMaterial({
+        color: 0x42838c
+      });
+      const baseMat = new THREE.MeshLambertMaterial({
+        color: 0x32656e
+      });
+      const trimMat = new THREE.MeshLambertMaterial({
+        color: 0x8fc2c0
+      });
+      const darkTrimMat = new THREE.MeshLambertMaterial({
+        color: 0x264c54
+      });
+
+      const clickableMeshes = [];
+
+      /**
+       * Creates a chamfered square frustum (8-sided "dougong" / bamboo cross-section)
+       * matching the iconic W-shaped notched corners of Taipei 101.
+       */
+      function createChamferedBoxGeometry(bottomHalf, topHalf, height, chamferRatio) {
+        const geo = new THREE.BufferGeometry();
+        const getRing = (s, y) => {
+          const c = s * chamferRatio;
+          // 8 vertices CCW around Y axis (starting front-right)
+          return [
+            [s - c, y, s],
+            [s, y, s - c],
+            [s, y, -s + c],
+            [s - c, y, -s],
+            [-s + c, y, -s],
+            [-s, y, -s + c],
+            [-s, y, s - c],
+            [-s + c, y, s]
+          ];
+        };
+
+        const b = getRing(bottomHalf, -height / 2);
+        const t = getRing(topHalf, height / 2);
+        const positions = [];
+
+        const pushTri = (p1, p2, p3) => {
+          positions.push(p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2]);
+        };
+
+        // Side faces (8 quads)
+        for (let i = 0; i < 8; i++) {
+          const next = (i + 1) % 8;
+          pushTri(b[i], b[next], t[next]);
+          pushTri(b[i], t[next], t[i]);
+        }
+
+        // Top cap
+        const topCenter = [0, height / 2, 0];
+        for (let i = 0; i < 8; i++) {
+          const next = (i + 1) % 8;
+          pushTri(topCenter, t[i], t[next]);
+        }
+
+        // Bottom cap
+        const botCenter = [0, -height / 2, 0];
+        for (let i = 0; i < 8; i++) {
+          const next = (i + 1) % 8;
+          pushTri(botCenter, b[next], b[i]);
+        }
+
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      // 1. Base Pedestal (Trapezoidal with chamfered corners)
+      const baseH = 4.6;
+      const baseGeo = createChamferedBoxGeometry(2.15, 1.48, baseH, 0.22);
+      const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+      baseMesh.position.y = baseH / 2;
+      towerGroup.add(baseMesh);
+      clickableMeshes.push(baseMesh);
+
+      // Base top collar
+      const baseCollarGeo = createChamferedBoxGeometry(1.52, 1.52, 0.2, 0.22);
+      const baseCollar = new THREE.Mesh(baseCollarGeo, trimMat);
+      baseCollar.position.y = baseH + 0.1;
+      towerGroup.add(baseCollar);
+      clickableMeshes.push(baseCollar);
+
+      // 2. 8 Iconic Inverted-Trapezoid Bamboo Segments (with chamfered corners & bands)
+      const segHeight = 1.62;
+      const segStartY = baseH + 0.2;
+      for (let i = 0; i < 8; i++) {
+        const y = segStartY + i * segHeight + segHeight / 2;
+        const segGeo = createChamferedBoxGeometry(1.22, 1.56, segHeight - 0.1, 0.24);
+        const seg = new THREE.Mesh(segGeo, glassMat);
+        seg.position.y = y;
+        towerGroup.add(seg);
+        clickableMeshes.push(seg);
+
+        // Top ledge band of each segment
+        const bandGeo = createChamferedBoxGeometry(1.57, 1.60, 0.12, 0.24);
+        const band = new THREE.Mesh(bandGeo, trimMat);
+        band.position.y = y + segHeight / 2 - 0.06;
+        towerGroup.add(band);
+        clickableMeshes.push(band);
+
+        // Decorative Ruyi/Cloud motif blocks on each face center (matte accent)
+        const ruyiGeo = new THREE.BoxGeometry(0.46, 0.32, 0.14);
+        const dirs = [
+          { x: 0, z: 1.42, ry: 0 },
+          { x: 0, z: -1.42, ry: Math.PI },
+          { x: 1.42, z: 0, ry: Math.PI / 2 },
+          { x: -1.42, z: 0, ry: -Math.PI / 2 }
+        ];
+        dirs.forEach((d) => {
+          const ruyi = new THREE.Mesh(ruyiGeo, trimMat);
+          ruyi.position.set(d.x, y + 0.22, d.z);
+          ruyi.rotation.y = d.ry;
+          towerGroup.add(ruyi);
+          clickableMeshes.push(ruyi);
+        });
+      }
+
+      // 3. Top Crown & Observation Decks (Accurate stepped Taipei 101 top, all clickable!)
+      const topY = segStartY + 8 * segHeight;
+
+      // 89F / 91F Main Observation Platform
+      const deck1Geo = createChamferedBoxGeometry(1.38, 1.38, 0.52, 0.26);
+      const deck1 = new THREE.Mesh(deck1Geo, baseMat);
+      deck1.position.y = topY + 0.26;
+      towerGroup.add(deck1);
+      clickableMeshes.push(deck1);
+
+      const deck1RimGeo = createChamferedBoxGeometry(1.42, 1.42, 0.1, 0.26);
+      const deck1Rim = new THREE.Mesh(deck1RimGeo, trimMat);
+      deck1Rim.position.y = topY + 0.54;
+      towerGroup.add(deck1Rim);
+      clickableMeshes.push(deck1Rim);
+
+      // Tapered Communications Crown Tier 1
+      const crown1Geo = createChamferedBoxGeometry(1.06, 0.90, 0.72, 0.28);
+      const crown1 = new THREE.Mesh(crown1Geo, glassMat);
+      crown1.position.y = topY + 0.92;
+      towerGroup.add(crown1);
+      clickableMeshes.push(crown1);
+
+      // Tier 2 Collar
+      const crownCollarGeo = createChamferedBoxGeometry(0.94, 0.94, 0.12, 0.28);
+      const crownCollar = new THREE.Mesh(crownCollarGeo, darkTrimMat);
+      crownCollar.position.y = topY + 1.32;
+      towerGroup.add(crownCollar);
+      clickableMeshes.push(crownCollar);
+
+      // Tier 3 Upper Box
+      const crown2Geo = createChamferedBoxGeometry(0.68, 0.56, 0.78, 0.28);
+      const crown2 = new THREE.Mesh(crown2Geo, baseMat);
+      crown2.position.y = topY + 1.76;
+      towerGroup.add(crown2);
+      clickableMeshes.push(crown2);
+
+      // Tier 4 Spire Base
+      const spireBaseGeo = new THREE.CylinderGeometry(0.32, 0.44, 0.55, 8);
+      spireBaseGeo.rotateY(Math.PI / 8);
+      const spireBase = new THREE.Mesh(spireBaseGeo, darkTrimMat);
+      spireBase.position.y = topY + 2.40;
+      towerGroup.add(spireBase);
+      clickableMeshes.push(spireBase);
+
+      // Main Spire (clickable so users can place fireworks anywhere up to the tip!)
+      const spireGeo = new THREE.CylinderGeometry(0.06, 0.22, 3.6, 8);
+      const spire = new THREE.Mesh(spireGeo, trimMat);
+      spire.position.y = topY + 4.45;
+      towerGroup.add(spire);
+      clickableMeshes.push(spire);
+
+      // Topmost Tip Ball (clickable beacon point)
+      const tipBallGeo = new THREE.SphereGeometry(0.14, 12, 12);
+      const tipBall = new THREE.Mesh(tipBallGeo, trimMat);
+      tipBall.position.y = topY + 6.28;
+      towerGroup.add(tipBall);
+      clickableMeshes.push(tipBall);
+
+      // Ground plane disc (matte)
+      const groundMat = new THREE.MeshLambertMaterial({ color: 0xe5e7eb });
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(18, 48), groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = 0;
+      scene.add(ground);
+
+      // Stars (visible only in NYE mode)
+      const starGeo = new THREE.BufferGeometry();
+      const starPositions = [];
+      for (let i = 0; i < 420; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.random() * Math.PI * 0.46;
+        const r = 80 + Math.random() * 25;
+        starPositions.push(
+          r * Math.sin(phi) * Math.cos(theta),
+          r * Math.cos(phi) + 4,
+          r * Math.sin(phi) * Math.sin(theta)
+        );
+      }
+      starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+      const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.35, transparent: true, opacity: 0 });
+      const stars = new THREE.Points(starGeo, starMat);
+      scene.add(stars);
+
+      // T-Pad LED Countdown Screen on front face of 101
+      const screenCanvas = document.createElement('canvas');
+      screenCanvas.width = 256;
+      screenCanvas.height = 512;
+      const screenCtx = screenCanvas.getContext('2d');
+      const screenTex = new THREE.CanvasTexture(screenCanvas);
+      const screenMat = new THREE.MeshBasicMaterial({ map: screenTex, transparent: true, opacity: 0.95 });
+      const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 4.4), screenMat);
+      screenMesh.position.set(0, 10.6, 1.56);
+      towerGroup.add(screenMesh);
+
+      function drawTowerScreen(text, subText, accent = '#FAC800') {
+        screenCtx.clearRect(0, 0, 256, 512);
+        screenCtx.fillStyle = state.mode === 'nye' ? 'rgba(4, 10, 28, 0.85)' : 'rgba(15, 38, 46, 0.55)';
+        screenCtx.fillRect(0, 0, 256, 512);
+
+        // LED grid lines
+        screenCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+        screenCtx.lineWidth = 2;
+        for (let y = 0; y < 512; y += 16) {
+          screenCtx.beginPath();
+          screenCtx.moveTo(0, y);
+          screenCtx.lineTo(256, y);
+          screenCtx.stroke();
+        }
+
+        // Glow text
+        screenCtx.textAlign = 'center';
+        screenCtx.textBaseline = 'middle';
+        screenCtx.shadowColor = accent;
+        screenCtx.shadowBlur = 24;
+        screenCtx.fillStyle = accent;
+        screenCtx.font = text.length <= 2 ? '900 160px Inter, sans-serif' : '800 58px Inter, sans-serif';
+        screenCtx.fillText(text, 128, 230);
+
+        if (subText) {
+          screenCtx.shadowBlur = 10;
+          screenCtx.fillStyle = '#FFFFFF';
+          screenCtx.font = '700 32px Inter, sans-serif';
+          screenCtx.fillText(subText, 128, 340);
+        }
+        screenTex.needsUpdate = true;
+      }
+      drawTowerScreen('101', '設計模式', '#FAC800');
+
+      // Orbit Camera Controller (Unrestricted zoom range!)
+      const orbit = {
+        theta: 0.36,
+        phi: 1.24,
+        radius: 34,
+        targetY: 11.2
+      };
+      function updateCamera() {
+        const x = orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
+        const y = orbit.targetY + orbit.radius * Math.cos(orbit.phi);
+        const z = orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta);
+        camera.position.set(x, Math.max(0.8, y), z);
+        camera.lookAt(0, orbit.targetY, 0);
+      }
+      updateCamera();
+
+      // ============================================================
+      // 2D FX PARTICLE ENGINE (Trails, Gravity, Glow Bloom)
+      // ============================================================
+      const fxCanvas = document.getElementById('fxCanvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      let particles = [];
+
+      function resizeFx() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        fxCanvas.width = Math.floor(window.innerWidth * dpr);
+        fxCanvas.height = Math.floor(window.innerHeight * dpr);
+        fxCanvas.style.width = window.innerWidth + 'px';
+        fxCanvas.style.height = window.innerHeight + 'px';
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeFx();
+
+      function projectToScreen(worldVec) {
+        const v = worldVec.clone().project(camera);
+        return {
+          x: (v.x * 0.5 + 0.5) * window.innerWidth,
+          y: (-v.y * 0.5 + 0.5) * window.innerHeight,
+          visible: v.z < 1
+        };
+      }
+
+      function spawnFireworkBurst(worldPos, fw) {
+        // Offset burst outward from tower center based on range (100m ≈ 4.5 scene units)
+        const burstPos = worldPos.clone();
+        const rangeMeters = Math.max(0, Number(fw.range) || 0);
+        if (rangeMeters > 0) {
+          const outward = new THREE.Vector3(worldPos.x, 0, worldPos.z);
+          if (outward.lengthSq() > 0.0001) {
+            outward.normalize();
+            const rangeUnits = (rangeMeters / 100) * 4.5;
+            burstPos.addScaledVector(outward, rangeUnits);
+          } else {
+            // If placed right at the spire tip center, shoot upward slightly
+            burstPos.y += (rangeMeters / 100) * 4.5;
+          }
+        }
+
+        const screen = projectToScreen(burstPos);
+        if (!screen.visible) return;
+
+        // Flash dynamic light on 101
+        state.flashIntensity = 4.2;
+        state.flashColor = new THREE.Color(fw.color || '#FFD166');
+        fwLight1.color.copy(state.flashColor);
+        fwLight1.position.copy(burstPos).add(new THREE.Vector3(0, 0, 2.2));
+        fwLight2.color.copy(state.flashColor);
+        fwLight2.position.copy(burstPos).add(new THREE.Vector3(0, 0, -2.2));
+
+        const scale = Math.min(window.innerWidth, window.innerHeight) * 0.16;
+        fw.dots.forEach((dot) => {
+          const vx = dot.nx * scale * (0.9 + Math.random() * 0.25);
+          const vy = dot.ny * scale * (0.9 + Math.random() * 0.25);
+          particles.push({
+            x: screen.x,
+            y: screen.y,
+            px: screen.x,
+            py: screen.y,
+            vx,
+            vy,
+            color: dot.color || fw.color,
+            size: Math.max(1.8, (dot.size || 5) * 0.55),
+            brightness: dot.brightness || 1.1,
+            delay: dot.delay || 0,
+            age: 0,
+            life: 1.5 + Math.random() * 0.85
+          });
+        });
+      }
+
+      function updateAndDrawParticles(dt) {
+        // Night-sky trail fade
+        if (state.mode === 'nye') {
+          fxCtx.globalCompositeOperation = 'destination-out';
+          fxCtx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+          fxCtx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+          fxCtx.globalCompositeOperation = 'lighter';
+        } else {
+          fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          return;
+        }
+
+        const gravity = 82;
+        const drag = Math.pow(0.28, dt);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          if (p.delay > 0) {
+            p.delay -= dt;
+            continue;
+          }
+          p.age += dt;
+          if (p.age >= p.life) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          p.px = p.x;
+          p.py = p.y;
+          p.vx *= drag;
+          p.vy = p.vy * drag + gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          const alpha = Math.max(0, 1 - p.age / p.life) * Math.min(1.4, p.brightness);
+
+          // Glowing trail stroke
+          fxCtx.beginPath();
+          fxCtx.moveTo(p.px, p.py);
+          fxCtx.lineTo(p.x, p.y);
+          fxCtx.strokeStyle = p.color;
+          fxCtx.globalAlpha = Math.min(1, alpha * 0.85);
+          fxCtx.lineWidth = p.size;
+          fxCtx.lineCap = 'round';
+          fxCtx.stroke();
+
+          // Pure colored spark dot
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.size * 0.65, 0, Math.PI * 2);
+          fxCtx.fillStyle = p.color;
+          fxCtx.globalAlpha = Math.min(1, alpha);
+          fxCtx.fill();
+        }
+        fxCtx.globalAlpha = 1;
+        fxCtx.globalCompositeOperation = 'source-over';
+      }
+
+      // ============================================================
+      // POINTER INTERACTION: ORBIT, UNRESTRICTED ZOOM, PINCH, CLICK TO PLACE
+      // ============================================================
+      const raycaster = new THREE.Raycaster();
+      const pointerNdc = new THREE.Vector2();
+      let isDragging = false;
+      let dragMoved = false;
+      let lastX = 0;
+      let lastY = 0;
+      const speedBadge = document.getElementById('speedBadge');
+
+      // Touch pinch-to-zoom tracking
+      let pinchStartDist = 0;
+      let pinchStartRadius = orbit.radius;
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        if (e.isPrimary) {
+          isDragging = true;
+          dragMoved = false;
+          lastX = e.clientX;
+          lastY = e.clientY;
+        }
+        if (state.mode === 'design' && state.isEraser && e.isPrimary) {
+          eraseFireworkAt(e.clientX, e.clientY);
+        }
+        if (state.mode === 'nye') {
+          state.isFastForward = true;
+          speedBadge.classList.add('visible');
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging || !e.isPrimary) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        if (Math.hypot(dx, dy) > 4) dragMoved = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+
+        if (state.mode === 'design' && state.isEraser) {
+          eraseFireworkAt(e.clientX, e.clientY);
+          return;
+        }
+
+        orbit.theta -= dx * 0.008;
+        orbit.phi = Math.max(0.25, Math.min(1.54, orbit.phi - dy * 0.006));
+        updateCamera();
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (state.isFastForward) {
+          state.isFastForward = false;
+          speedBadge.classList.remove('visible');
+        }
+        if (isDragging && !dragMoved && state.mode === 'design' && !state.isEraser && e.target === renderer.domElement) {
+          placeFireworkAt(e.clientX, e.clientY);
+        }
+        if (e.isPrimary) {
+          isDragging = false;
+        }
+      });
+
+      // Unrestricted wheel zoom (scales smoothly with current distance)
+      renderer.domElement.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const zoomFactor = 1 + e.deltaY * 0.0012;
+        orbit.radius = Math.max(2, Math.min(350, orbit.radius * zoomFactor));
+        updateCamera();
+      }, { passive: false });
+
+      // Two-finger pinch zoom for mobile / tablet
+      renderer.domElement.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartRadius = orbit.radius;
+        }
+      }, { passive: true });
+
+      renderer.domElement.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0) {
+            orbit.radius = Math.max(2, Math.min(350, pinchStartRadius * (pinchStartDist / dist)));
+            updateCamera();
+          }
+        }
+      }, { passive: true });
+
+      renderer.domElement.addEventListener('touchend', () => {
+        pinchStartDist = 0;
+      }, { passive: true });
+
+      function placeFireworkAt(clientX, clientY) {
+        const fw = state.fireworks.find((f) => f.id === state.selectedFwId);
+        if (!fw) return;
+
+        pointerNdc.x = (clientX / window.innerWidth) * 2 - 1;
+        pointerNdc.y = -(clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNdc, camera);
+        const hits = raycaster.intersectObjects(clickableMeshes, false);
+        if (hits.length === 0) return;
+
+        const pt = hits[0].point.clone();
+        const markerGeo = new THREE.SphereGeometry(0.24, 14, 14);
+        const markerMat = new THREE.MeshBasicMaterial({ color: fw.color });
+        const marker = new THREE.Mesh(markerGeo, markerMat);
+        marker.position.copy(pt);
+        towerGroup.add(marker);
+
+        state.placed.push({
+          id: 'p_' + Date.now() + Math.random(),
+          fwId: fw.id,
+          worldPos: pt,
+          marker,
+          fired: false
+        });
+        updatePlacedCount();
+        showToast(`已放置「${fw.name}」`);
+      }
+
+      function eraseFireworkAt(clientX, clientY) {
+        if (state.placed.length === 0) return;
+        pointerNdc.x = (clientX / window.innerWidth) * 2 - 1;
+        pointerNdc.y = -(clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNdc, camera);
+        const markers = state.placed.map((p) => p.marker);
+        const hits = raycaster.intersectObjects(markers, false);
+        if (hits.length === 0) return;
+
+        const hitMarker = hits[0].object;
+        const idx = state.placed.findIndex((p) => p.marker === hitMarker);
+        if (idx !== -1) {
+          towerGroup.remove(state.placed[idx].marker);
+          state.placed.splice(idx, 1);
+          updatePlacedCount();
+        }
+      }
+
+      function updatePlacedCount() {
+        document.getElementById('placedCountNum').textContent = state.placed.length;
+      }
+
+      // ============================================================
+      // UI: FIREWORK DOCK
+      // ============================================================
+      function renderFireworkDock() {
+        const list = document.getElementById('fireworkList');
+        list.innerHTML = '';
+        state.fireworks.forEach((fw) => {
+          const active = fw.id === state.selectedFwId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `g2-btn g2-pill shrink-0 flex flex-col items-center justify-center h-12 px-4 text-xs font-extrabold border-2 transition ${
+            active ? 'scale-105' : 'border-transparent opacity-85'
+          }`;
+          btn.style.backgroundColor = active ? fw.color : 'var(--surface-muted)';
+          btn.style.borderColor = active ? '#FFFFFF' : 'transparent';
+          btn.style.color = active ? '#1A1A1E' : 'var(--text-primary)';
+          btn.innerHTML = `<span>${fw.name}</span><span class="text-[10px] opacity-75">${fw.delay}s · ${fw.range || 0}m</span>`;
+          btn.addEventListener('click', () => {
+            if (state.selectedFwId === fw.id) {
+              openFwModal(fw);
+            } else {
+              state.selectedFwId = fw.id;
+              document.getElementById('selectedFwDelay').textContent = `延遲 ${Number(fw.delay).toFixed(1)}s · 射程 ${fw.range || 0}m`;
+              renderFireworkDock();
+            }
+          });
+          list.appendChild(btn);
+        });
+        const sel = state.fireworks.find((f) => f.id === state.selectedFwId);
+        if (sel) {
+          document.getElementById('selectedFwDelay').textContent = `延遲 ${Number(sel.delay).toFixed(1)}s · 射程 ${sel.range || 0}m`;
+        }
+      }
+
+      const eraserBtn = document.getElementById('eraserBtn');
+      const dockHint = document.getElementById('dockHint');
+
+      function setEraserMode(enabled) {
+        state.isEraser = enabled;
+        if (enabled) {
+          eraserBtn.style.backgroundColor = '#FF4D6D';
+          eraserBtn.style.color = '#FFFFFF';
+          dockHint.textContent = '橡皮擦模式：在 101 上滑過煙火即可收回';
+        } else {
+          eraserBtn.style.backgroundColor = 'var(--surface-muted)';
+          eraserBtn.style.color = 'var(--text-primary)';
+          dockHint.textContent = '先選煙火，再點 101 大樓或頂端放置發射點';
+        }
+      }
+
+      eraserBtn.addEventListener('click', () => {
+        setEraserMode(!state.isEraser);
+        showToast(state.isEraser ? '已開啟橡皮擦，滑過煙火即可收回' : '已切換回放置模式');
+      });
+
+      // ============================================================
+      // MODE SWITCH: 設計 <-> 跨年
+      // ============================================================
+      const modeToggleBtn = document.getElementById('modeToggleBtn');
+      const designDock = document.getElementById('designDock');
+      const nyeDock = document.getElementById('nyeDock');
+
+      function startNyeSequence() {
+        state.countdown = 10;
+        state.nyeElapsed = 0;
+        state.lastCountdownInt = 11;
+        particles = [];
+        state.placed.forEach((p) => {
+          p.fired = false;
+          p.marker.visible = false;
+        });
+        drawTowerScreen('10', '倒數', '#FAC800');
+      }
+
+      modeToggleBtn.addEventListener('click', () => {
+        if (state.mode === 'design') {
+          state.mode = 'nye';
+          setEraserMode(false);
+          document.body.classList.add('mode-nye');
+          modeToggleBtn.textContent = '設計';
+          designDock.classList.add('hidden');
+          eraserBtn.classList.add('hidden');
+          nyeDock.classList.remove('hidden');
+
+          // Night lighting (matte)
+          ambientLight.intensity = 0.28;
+          dirLight.intensity = 0.16;
+          rimLight.intensity = 0.22;
+          groundMat.color.setHex(0x11172a);
+          glassMat.color.setHex(0x1c3a44);
+          baseMat.color.setHex(0x142b33);
+          trimMat.color.setHex(0x416c70);
+          starMat.opacity = 0.9;
+
+          startNyeSequence();
+        } else {
+          state.mode = 'design';
+          document.body.classList.remove('mode-nye');
+          modeToggleBtn.textContent = '跨年';
+          designDock.classList.remove('hidden');
+          eraserBtn.classList.remove('hidden');
+          nyeDock.classList.add('hidden');
+          state.isFastForward = false;
+          speedBadge.classList.remove('visible');
+
+          // Day/Design lighting (matte)
+          ambientLight.intensity = 0.85;
+          dirLight.intensity = 0.65;
+          rimLight.intensity = 0.30;
+          groundMat.color.setHex(0xe5e7eb);
+          glassMat.color.setHex(0x42838c);
+          baseMat.color.setHex(0x32656e);
+          trimMat.color.setHex(0x8fc2c0);
+          starMat.opacity = 0;
+          fwLight1.intensity = 0;
+          fwLight2.intensity = 0;
+
+          state.placed.forEach((p) => (p.marker.visible = true));
+          particles = [];
+          fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          drawTowerScreen('101', '設計模式', '#FAC800');
+        }
+      });
+
+      document.getElementById('replayBtn').addEventListener('click', () => {
+        startNyeSequence();
+        showToast('重新開始 10 秒倒數');
+      });
+
+      // ============================================================
+      // CUSTOM FIREWORK MAKER MODAL (TRANSPARENT CANVAS + BRUSH)
+      // ============================================================
+      const fwModalBackdrop = document.getElementById('fwModalBackdrop');
+      const fwShapeCanvas = document.getElementById('fwShapeCanvas');
+      const fwCtx = fwShapeCanvas.getContext('2d');
+      const brushColorInput = document.getElementById('brushColorInput');
+      const brushSizeInput = document.getElementById('brushSizeInput');
+      const brushBrightInput = document.getElementById('brushBrightInput');
+      const brushDelayInput = document.getElementById('brushDelayInput');
+
+      let customDots = [];
+      let isDrawingShape = false;
+
+      function syncBrushLabels() {
+        document.getElementById('brushSizeVal').textContent = brushSizeInput.value;
+        document.getElementById('brushBrightVal').textContent = Number(brushBrightInput.value).toFixed(1);
+        document.getElementById('brushDelayVal').textContent = Number(brushDelayInput.value).toFixed(1);
+      }
+      brushSizeInput.addEventListener('input', syncBrushLabels);
+      brushBrightInput.addEventListener('input', syncBrushLabels);
+      brushDelayInput.addEventListener('input', syncBrushLabels);
+
+      function setupShapeCanvas() {
+        const rect = fwShapeCanvas.getBoundingClientRect();
+        const size = Math.max(200, Math.floor(rect.width));
+        fwShapeCanvas.width = size;
+        fwShapeCanvas.height = size;
+        redrawShapeCanvas();
+      }
+
+      function redrawShapeCanvas() {
+        const w = fwShapeCanvas.width;
+        const h = fwShapeCanvas.height;
+        fwCtx.clearRect(0, 0, w, h);
+        customDots.forEach((d) => {
+          const x = (d.nx * 0.5 + 0.5) * w;
+          const y = (d.ny * 0.5 + 0.5) * h;
+          fwCtx.beginPath();
+          fwCtx.arc(x, y, d.size, 0, Math.PI * 2);
+          fwCtx.fillStyle = d.color;
+          fwCtx.shadowColor = d.color;
+          fwCtx.shadowBlur = d.brightness * 8;
+          fwCtx.fill();
+        });
+        fwCtx.shadowBlur = 0;
+      }
+
+      function addDotAtEvent(e) {
+        const rect = fwShapeCanvas.getBoundingClientRect();
+        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+        if (Math.abs(nx) > 1 || Math.abs(ny) > 1) return;
+
+        customDots.push({
+          nx, ny,
+          color: brushColorInput.value,
+          size: Number(brushSizeInput.value),
+          brightness: Number(brushBrightInput.value),
+          delay: Number(brushDelayInput.value)
+        });
+        redrawShapeCanvas();
+      }
+
+      fwShapeCanvas.addEventListener('pointerdown', (e) => {
+        isDrawingShape = true;
+        addDotAtEvent(e);
+      });
+      fwShapeCanvas.addEventListener('pointermove', (e) => {
+        if (!isDrawingShape) return;
+        addDotAtEvent(e);
+      });
+      window.addEventListener('pointerup', () => { isDrawingShape = false; });
+
+      function openFwModal(fw) {
+        if (fw) {
+          state.editingFwId = fw.id;
+          customDots = fw.dots.map((d) => ({ ...d }));
+          document.getElementById('fwNameInput').value = fw.name;
+          document.getElementById('fwDelayInput').value = String(fw.delay || 0);
+          document.getElementById('fwRangeInput').value = String(fw.range || 0);
+        } else {
+          state.editingFwId = null;
+          customDots = [];
+          document.getElementById('fwNameInput').value = `自製 #${Math.max(1, state.fireworks.length - 4)}`;
+          document.getElementById('fwDelayInput').value = '0';
+          document.getElementById('fwRangeInput').value = '0';
+        }
+        fwModalBackdrop.classList.remove('hidden');
+        requestAnimationFrame(setupShapeCanvas);
+      }
+
+      document.getElementById('addFireworkBtn').addEventListener('click', () => {
+        openFwModal(null);
+      });
+
+      document.getElementById('fwModalClose').addEventListener('click', () => {
+        fwModalBackdrop.classList.add('hidden');
+      });
+
+      document.getElementById('fwCanvasClear').addEventListener('click', () => {
+        customDots = [];
+        redrawShapeCanvas();
+      });
+
+      document.getElementById('fwSaveBtn').addEventListener('click', () => {
+        if (customDots.length === 0) {
+          showToast('請先在畫布上畫出至少一個點點');
+          return;
+        }
+        const name = (document.getElementById('fwNameInput').value || '自製煙火').trim();
+        const delay = Math.max(0, Number(document.getElementById('fwDelayInput').value) || 0);
+        const range = Math.max(0, Number(document.getElementById('fwRangeInput').value) || 0);
+        const primaryColor = customDots[0].color || '#FFD166';
+
+        if (state.editingFwId) {
+          const target = state.fireworks.find((f) => f.id === state.editingFwId);
+          if (target) {
+            target.name = name;
+            target.color = primaryColor;
+            target.delay = delay;
+            target.range = range;
+            target.dots = customDots.slice();
+            state.placed.forEach((p) => {
+              if (p.fwId === target.id && p.marker && p.marker.material) {
+                p.marker.material.color.set(primaryColor);
+              }
+            });
+          }
+          showToast(`已更新「${name}」`);
+        } else {
+          const newFw = {
+            id: 'fw_custom_' + Date.now(),
+            name,
+            color: primaryColor,
+            delay,
+            range,
+            dots: customDots.slice()
+          };
+          state.fireworks.push(newFw);
+          state.selectedFwId = newFw.id;
+          showToast(`已建立「${name}」`);
+        }
+
+        renderFireworkDock();
+        fwModalBackdrop.classList.add('hidden');
+      });
+
+      // ============================================================
+      // MAIN ANIMATION LOOP
+      // ============================================================
+      let lastTime = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const rawDt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        const speedMul = (state.mode === 'nye' && state.isFastForward) ? 2 : 1;
+        const dt = rawDt * speedMul;
+
+        if (state.mode === 'nye') {
+          if (state.countdown > 0) {
+            state.countdown -= dt;
+            const cInt = Math.max(0, Math.ceil(state.countdown));
+            if (cInt !== state.lastCountdownInt) {
+              state.lastCountdownInt = cInt;
+              if (cInt > 0) {
+                drawTowerScreen(String(cInt), '2027', cInt <= 3 ? '#FF4D6D' : '#FAC800');
+              } else {
+                drawTowerScreen('2027', '新年快樂', '#00F5D4');
+              }
+            }
+          } else {
+            state.nyeElapsed += dt;
+            state.placed.forEach((p) => {
+              if (p.fired) return;
+              const fw = state.fireworks.find((f) => f.id === p.fwId);
+              if (!fw) return;
+              if (state.nyeElapsed >= Number(fw.delay || 0)) {
+                p.fired = true;
+                spawnFireworkBurst(p.worldPos, fw);
+              }
+            });
+          }
+
+          // Decay dynamic firework lighting on 101 silhouette
+          if (state.flashIntensity > 0) {
+            state.flashIntensity = Math.max(0, state.flashIntensity - rawDt * 6.5);
+            fwLight1.intensity = state.flashIntensity;
+            fwLight2.intensity = state.flashIntensity * 0.7;
+          }
+        }
+
+        updateAndDrawParticles(dt);
+        renderer.render(scene, camera);
+      }
+
+      // ============================================================
+      // RESIZE & INIT
+      // ============================================================
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        resizeFx();
+      });
+
+      window.addEventListener('load', () => {
+        renderFireworkDock();
+        syncBrushLabels();
+        updatePlacedCount();
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
