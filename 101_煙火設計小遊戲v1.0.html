@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" id="themeColorMeta" content="#FFFFFF">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" id="themeColorMeta" media="(prefers-color-scheme: light)" content="#FFFFFF">
+  <meta name="theme-color" id="themeColorMetaDark" media="(prefers-color-scheme: dark)" content="#000000">
+  <meta name="color-scheme" content="light dark">
   <title>101.Fw - 台北 101 煙火設計小遊戲</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -16,7 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      color-scheme: light only;
+      color-scheme: light dark;
       --bg-canvas: #FFFFFF;
       --surface-panel: rgba(241, 241, 246, 0.92);
       --surface-muted: #E4E4E9;
@@ -24,6 +25,21 @@
       --text-primary: #1A1A1E;
       --text-secondary: rgba(26, 26, 30, 0.68);
       --border-subtle: rgba(0, 0, 0, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-canvas: #000000;
+        --surface-panel: rgba(28, 28, 30, 0.92);
+        --surface-muted: #2C2C2E;
+        --surface-elevated: #2C2C2E;
+        --text-primary: #F5F5F7;
+        --text-secondary: rgba(245, 245, 247, 0.68);
+        --border-subtle: rgba(255, 255, 255, 0.12);
+      }
+      html { background-color: #000000; }
+      #rootBg { background-color: #000000; }
+      #sceneContainer { background: linear-gradient(180deg, #000000 0%, #1C1C1E 100%); }
     }
 
     body.mode-nye {
@@ -679,7 +695,7 @@
       clickableMeshes.push(tipBall);
 
       // Ground plane disc (matte)
-      const groundMat = new THREE.MeshLambertMaterial({ color: 0xe5e7eb });
+      const groundMat = new THREE.MeshLambertMaterial({ color: window.matchMedia('(prefers-color-scheme: dark)').matches ? 0x1c1c1e : 0xe5e7eb });
       const ground = new THREE.Mesh(new THREE.CircleGeometry(18, 48), groundMat);
       ground.rotation.x = -Math.PI / 2;
       ground.position.y = 0;
@@ -974,16 +990,31 @@
         }
 
         orbit.theta -= dx * 0.008;
-        orbit.phi = Math.max(0.25, Math.min(1.54, orbit.phi - dy * 0.006));
+        orbit.phi = Math.max(0.01, Math.min(Math.PI - 0.01, orbit.phi - dy * 0.006));
         updateCamera();
       });
 
+      let lastBlankTap = { t: 0, x: 0, y: 0 };
       window.addEventListener('pointerup', (e) => {
         if (state.isFastForward) {
           state.isFastForward = false;
         }
-        if (isDragging && !dragMoved && state.mode === 'design' && !state.isEraser && e.target === renderer.domElement) {
-          placeFireworkAt(e.clientX, e.clientY);
+        if (isDragging && !dragMoved && e.target === renderer.domElement) {
+          pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
+          pointerNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(pointerNdc, camera);
+          const hitTower = raycaster.intersectObjects(clickableMeshes, false).length > 0;
+          if (!hitTower) {
+            const now = performance.now();
+            if (now - lastBlankTap.t < 350 && Math.hypot(e.clientX - lastBlankTap.x, e.clientY - lastBlankTap.y) < 48) {
+              orbit.theta = 0.36; orbit.phi = 1.24; orbit.radius = 36; updateCamera();
+              lastBlankTap = { t: 0, x: 0, y: 0 };
+            } else {
+              lastBlankTap = { t: now, x: e.clientX, y: e.clientY };
+            }
+          } else if (state.mode === 'design' && !state.isEraser) {
+            placeFireworkAt(e.clientX, e.clientY);
+          }
         }
         if (e.isPrimary) {
           isDragging = false;
@@ -1200,7 +1231,7 @@
           document.documentElement.style.backgroundColor = '#060b1d';
           document.body.style.backgroundColor = '#060b1d';
           document.getElementById('rootBg').style.backgroundColor = '#060b1d';
-          document.getElementById('themeColorMeta').setAttribute('content', '#060b1d');
+          document.getElementById('themeColorMeta').setAttribute('content', '#060b1d'); document.getElementById('themeColorMetaDark').setAttribute('content', '#060b1d');
           modeToggleBtn.textContent = '設計';
           designDock.classList.add('hidden');
           document.getElementById('undoRedoFloat').classList.add('hidden');
@@ -1217,7 +1248,7 @@
           document.documentElement.style.backgroundColor = '';
           document.body.style.backgroundColor = '';
           document.getElementById('rootBg').style.backgroundColor = '';
-          document.getElementById('themeColorMeta').setAttribute('content', '#FFFFFF');
+          document.getElementById('themeColorMeta').setAttribute('content', '#FFFFFF'); document.getElementById('themeColorMetaDark').setAttribute('content', '#000000');
           document.body.classList.remove('mode-nye');
           modeToggleBtn.textContent = '跨年';
           designDock.classList.remove('hidden');
@@ -1230,7 +1261,7 @@
           ambientLight.intensity = 0.85;
           dirLight.intensity = 0.65;
           rimLight.intensity = 0.30;
-          groundMat.color.setHex(0xe5e7eb);
+          groundMat.color.setHex(window.matchMedia('(prefers-color-scheme: dark)').matches ? 0x1c1c1e : 0xe5e7eb);
           glassMat.color.setHex(0x8a8f8d);
           baseMat.color.setHex(0x7d8280);
           trimMat.color.setHex(0x9ba09e);
@@ -1486,7 +1517,7 @@
             sceneContainer.style.background = '';
             document.documentElement.style.backgroundColor = '';
             document.documentElement.classList.add('mode-nye-root');
-            document.getElementById('themeColorMeta').setAttribute('content', '#060b1d');
+            document.getElementById('themeColorMeta').setAttribute('content', '#060b1d'); document.getElementById('themeColorMetaDark').setAttribute('content', '#060b1d');
             document.body.classList.add('mode-nye');
             startNyeSequence();
           }
