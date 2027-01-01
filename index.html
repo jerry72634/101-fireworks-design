@@ -173,7 +173,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      height: 48px;
+      height: 44px;
       width: 104px;
       padding: 0;
       background: transparent;
@@ -191,7 +191,8 @@
       -webkit-user-drag: none;
     }
     #logoIcon { height: 40px; width: auto; }
-    #logoText { height: 26px; width: auto; opacity: 0; }
+    #logoText { height: 22px; width: auto; opacity: 0; }
+    @media (prefers-color-scheme: dark) { #logoText { filter: brightness(0) invert(1); } }
 
     /* Undo/redo: independent floating component above the dock */
     #undoRedoFloat {
@@ -712,7 +713,7 @@
       clickableMeshes.push(tipBall);
 
       // Ground plane disc (matte)
-      const groundMat = new THREE.MeshLambertMaterial({ color: window.matchMedia('(prefers-color-scheme: dark)').matches ? 0x1c1c1e : 0xe5e7eb });
+      const groundMat = new THREE.MeshLambertMaterial({ color: window.matchMedia('(prefers-color-scheme: dark)').matches ? 0x2c2c2e : 0xe5e7eb });
       const ground = new THREE.Mesh(new THREE.CircleGeometry(18, 48), groundMat);
       ground.rotation.x = -Math.PI / 2;
       ground.position.y = 0;
@@ -1235,7 +1236,7 @@
           ambientLight.intensity = 0.85;
           dirLight.intensity = 0.65;
           rimLight.intensity = 0.30;
-          groundMat.color.setHex(window.matchMedia('(prefers-color-scheme: dark)').matches ? 0x1c1c1e : 0xe5e7eb);
+          groundMat.color.setHex(window.matchMedia('(prefers-color-scheme: dark)').matches ? 0x2c2c2e : 0xe5e7eb);
           glassMat.color.setHex(0x8a8f8d);
           baseMat.color.setHex(0x7d8280);
           trimMat.color.setHex(0x9ba09e);
@@ -1646,7 +1647,7 @@
       function setLogo(open) {
         logoOpen = open;
         const fromW = logoBtn.offsetWidth;
-        const toW = open ? 150 : 104;
+        const toW = open ? 132 : 104;
         logoIcon.style.transition = 'opacity 0.25s ease';
         logoText.style.transition = 'opacity 0.35s ease';
         logoIcon.style.opacity = open ? '0' : '1';
