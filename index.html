@@ -772,7 +772,7 @@
           ctx.shadowColor = accent;
           ctx.shadowBlur = 24;
           ctx.fillStyle = accent;
-          ctx.font = text.length === 1 ? '900 210px Inter, sans-serif'
+          ctx.font = text.length === 1 ? (/[0-9]/.test(text) ? '900 248px Inter, sans-serif' : '900 210px Inter, sans-serif')
             : text.length <= 2 ? '900 248px Inter, sans-serif'
             : '800 88px Inter, sans-serif';
           ctx.fillText(text, 128, subText ? 112 : 128);
@@ -794,22 +794,22 @@
 
       // Countdown / design text: segment 6, all four faces, others dark.
       let finaleT = -1;
-      let finaleLit = 0;
       function drawTowerScreen(text, subText, accent = '#FAC800') {
         finaleT = -1;
-        finaleLit = 0;
         clearLightScreens();
         for (let f = 0; f < 4; f++) drawLightFace(5, f, text, subText, accent);
       }
 
-      // Finale: segments light up 7 -> 6 -> 5 -> 4; front/back show 2027,
-      // side faces show one character of 新年快樂 per segment (opposites match).
-      function drawFinaleSegment(order) {
-        const segIdx = lightSegs[order];
-        drawLightFace(segIdx, 0, '2027', '', '#00F5D4');
-        drawLightFace(segIdx, 1, '2027', '', '#00F5D4');
-        drawLightFace(segIdx, 2, '新年快樂'[order], '', '#00F5D4');
-        drawLightFace(segIdx, 3, '新年快樂'[order], '', '#00F5D4');
+      // Finale: all four segments light at once. Front/back: 2027 split one
+      // digit per segment (7=2, 6=0, 5=2, 4=7); sides: 新年快樂 one
+      // character per segment. Opposite faces match.
+      function drawFinale() {
+        lightSegs.forEach((segIdx, order) => {
+          drawLightFace(segIdx, 0, '2027'[order], '', '#00F5D4');
+          drawLightFace(segIdx, 1, '2027'[order], '', '#00F5D4');
+          drawLightFace(segIdx, 2, '新年快樂'[order], '', '#00F5D4');
+          drawLightFace(segIdx, 3, '新年快樂'[order], '', '#00F5D4');
+        });
       }
       drawTowerScreen('101', '設計模式', '#FAC800');
 
@@ -1575,19 +1575,14 @@
               if (cInt > 0) {
                 drawTowerScreen(String(cInt), '2027', cInt <= 3 ? '#FF4D6D' : '#FAC800');
               } else {
-                clearLightScreens();
+                drawFinale();
                 finaleT = 0;
-                finaleLit = 0;
               }
             }
           } else {
             if (finaleT >= 0) {
               finaleT += dt;
-              while (finaleLit < 4 && finaleT >= finaleLit * 0.3) {
-                drawFinaleSegment(finaleLit);
-                finaleLit++;
-              }
-              if (finaleT >= 0.9 + 3) { // hold 3s after last segment lights, then off
+              if (finaleT >= 3) { // hold 3s, then off
                 clearLightScreens();
                 finaleT = -1;
               }
