@@ -379,7 +379,7 @@
         </div>
         <div class="flex items-center gap-1">
           <label class="text-xs font-bold whitespace-nowrap" style="color: var(--text-secondary);">射程 m</label>
-          <input id="fwRangeInput" type="number" min="0" max="300" step="10" value="0"
+          <input id="fwRangeInput" type="number" min="0" max="300" step="10" value="20"
             class="g2-card-sm w-16 px-2.5 py-1.5 text-sm font-bold text-center outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
             style="background-color: var(--surface-elevated); color: var(--text-primary);" />
         </div>
@@ -1157,7 +1157,7 @@
         return String(n);
       }
       function updatePlacedCount() {
-        document.getElementById('placedCountNum').textContent = formatPrice(state.placed.length * 100);
+        document.getElementById('placedCountNum').textContent = formatPrice(state.placed.length * 800);
         document.getElementById('undoBtn').disabled = undoStack.length === 0;
         document.getElementById('redoBtn').disabled = redoStack.length === 0;
       }
@@ -1239,7 +1239,24 @@
         }
       }
 
+      // Short tap toggles eraser mode; long-press clears all placed fireworks.
+      let eraserLongTimer = null;
+      let eraserLongFired = false;
+      eraserBtn.addEventListener('pointerdown', () => {
+        eraserLongFired = false;
+        eraserLongTimer = setTimeout(() => {
+          eraserLongFired = true;
+          if (state.placed.length === 0) return;
+          pushHistory();
+          state.placed.forEach((pl) => towerGroup.remove(pl.marker));
+          state.placed = [];
+          updatePlacedCount();
+        }, 550);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) =>
+        eraserBtn.addEventListener(ev, () => clearTimeout(eraserLongTimer)));
       eraserBtn.addEventListener('click', () => {
+        if (eraserLongFired) { eraserLongFired = false; return; }
         setEraserMode(!state.isEraser);
         showToast(state.isEraser ? '已開啟橡皮擦，滑過煙火即可收回' : '已切換回放置模式');
       });
@@ -1454,7 +1471,7 @@
           customDots = [];
           document.getElementById('fwNameInput').value = `自製 #${Math.max(1, state.fireworks.length - 4)}`; document.getElementById('fwTitleInput').value = document.getElementById('fwNameInput').value;
           document.getElementById('fwDelayInput').value = '0';
-          document.getElementById('fwRangeInput').value = '0';
+          document.getElementById('fwRangeInput').value = '20';
         }
         fwUndoStack.length = 0; fwRedoStack.length = 0; syncFwHistoryBtns();
         if (fwEraserOn) document.getElementById('fwEraserBtn').click();
