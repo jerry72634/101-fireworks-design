@@ -952,7 +952,14 @@
       let pinchStartRadius = orbit.radius;
       let pinchMid = null;
 
+      // Fast-forward: single finger held still on sky/ground only.
+      const activePointers = new Set();
+      let ffPointerId = null;
+      let ffStartX = 0;
+      let ffStartY = 0;
+
       renderer.domElement.addEventListener('pointerdown', (e) => {
+        activePointers.add(e.pointerId);
         if (e.isPrimary) {
           isDragging = true;
           dragMoved = false;
@@ -963,11 +970,31 @@
           eraseFireworkAt(e.clientX, e.clientY);
         }
         if (state.mode === 'nye') {
-          state.isFastForward = true;
+          if (activePointers.size === 1 && e.isPrimary) {
+            pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
+            pointerNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(pointerNdc, camera);
+            const hitTower = raycaster.intersectObjects(clickableMeshes, false).length > 0;
+            if (!hitTower) { // sky or ground plate
+              state.isFastForward = true;
+              ffPointerId = e.pointerId;
+              ffStartX = e.clientX;
+              ffStartY = e.clientY;
+            }
+          } else {
+            // Second finger down: cancel, and do not resume this press.
+            state.isFastForward = false;
+            ffPointerId = null;
+          }
         }
       });
 
       window.addEventListener('pointermove', (e) => {
+        if (state.isFastForward && e.pointerId === ffPointerId &&
+            Math.hypot(e.clientX - ffStartX, e.clientY - ffStartY) > 8) {
+          state.isFastForward = false; // dragging to rotate: no fast-forward
+          ffPointerId = null;
+        }
         if (!isDragging || !e.isPrimary) return;
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
@@ -987,8 +1014,10 @@
 
       let lastBlankTap = { t: 0, x: 0, y: 0 };
       window.addEventListener('pointerup', (e) => {
-        if (state.isFastForward) {
+        activePointers.delete(e.pointerId);
+        if (e.pointerId === ffPointerId) {
           state.isFastForward = false;
+          ffPointerId = null;
         }
         if (isDragging && !dragMoved && e.target === renderer.domElement) {
           pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -1012,6 +1041,15 @@
         }
       });
 
+      window.addEventListener('pointercancel', (e) => {
+        activePointers.delete(e.pointerId);
+        if (e.pointerId === ffPointerId) {
+          state.isFastForward = false;
+          ffPointerId = null;
+        }
+        if (e.isPrimary) isDragging = false;
+      });
+
       // Unrestricted wheel zoom (scales smoothly with current distance)
       renderer.domElement.addEventListener('wheel', (e) => {
         e.preventDefault();
@@ -1024,6 +1062,8 @@
       renderer.domElement.addEventListener('touchstart', (e) => {
         if (e.touches.length === 2) {
           isDragging = false;
+          state.isFastForward = false;
+          ffPointerId = null;
           const dx = e.touches[0].clientX - e.touches[1].clientX;
           const dy = e.touches[0].clientY - e.touches[1].clientY;
           pinchStartDist = Math.hypot(dx, dy);
