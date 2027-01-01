@@ -738,57 +738,78 @@
       const stars = new THREE.Points(starGeo, starMat);
       scene.add(stars);
 
-      // T-Pad LED Countdown Screen on front face of 101
-      const screenCanvas = document.createElement('canvas');
-      screenCanvas.width = 256;
-      screenCanvas.height = 256;
-      const screenCtx = screenCanvas.getContext('2d');
-      const screenTex = new THREE.CanvasTexture(screenCanvas);
-      const screenMat = new THREE.MeshBasicMaterial({ map: screenTex, transparent: true, opacity: 0.95 });
-      // Countdown on a single segment, all four faces, flush with the surface
-      const screenSegY = segStartY + 5 * segHeight + segHeight / 2;
+      // Light screens on segments 7, 6, 5, 4 (all four faces), text lit
+      // directly on the segment face: no background panel, no grid lines.
       const segSlope = Math.atan2(1.00 - 0.80, segHeight - 0.08); // exact face slope
       const segHalfMid = (0.80 + 1.00) / 2;
-      [[0, 1, 0], [0, -1, Math.PI], [1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2]].forEach(([dx, dz, ry]) => {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 1.46), screenMat);
-        m.position.set(dx * (segHalfMid + 0.012), screenSegY, dz * (segHalfMid + 0.012));
-        m.rotation.order = 'YXZ';
-        m.rotation.y = ry;
-        m.rotation.x = segSlope;
-        towerGroup.add(m);
+      const lightSegs = [6, 5, 4, 3]; // segment 7, 6, 5, 4 (0-based)
+      const lightFaces = {}; // segIndex -> [{ctx, tex} x4]
+      lightSegs.forEach((segIdx) => {
+        const segY = segStartY + segIdx * segHeight + segHeight / 2;
+        lightFaces[segIdx] = [[0, 1, 0], [0, -1, Math.PI], [1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2]].map(([dx, dz, ry]) => {
+          const c = document.createElement('canvas');
+          c.width = 256; c.height = 256;
+          const tex = new THREE.CanvasTexture(c);
+          const m = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.48, 1.46),
+            new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.95 })
+          );
+          m.position.set(dx * (segHalfMid + 0.012), segY, dz * (segHalfMid + 0.012));
+          m.rotation.order = 'YXZ';
+          m.rotation.y = ry;
+          m.rotation.x = segSlope;
+          towerGroup.add(m);
+          return { ctx: c.getContext('2d'), tex };
+        });
       });
 
+      function drawLightFace(segIdx, faceIdx, text, subText, accent) {
+        const { ctx, tex } = lightFaces[segIdx][faceIdx];
+        ctx.clearRect(0, 0, 256, 256);
+        if (text) {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = accent;
+          ctx.shadowBlur = 24;
+          ctx.fillStyle = accent;
+          ctx.font = text.length === 1 ? '900 210px Inter, sans-serif'
+            : text.length <= 2 ? '900 248px Inter, sans-serif'
+            : '800 88px Inter, sans-serif';
+          ctx.fillText(text, 128, subText ? 112 : 128);
+          if (subText) {
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '700 26px Inter, sans-serif';
+            ctx.fillText(subText, 128, 230);
+          }
+        }
+        tex.needsUpdate = true;
+      }
+
+      function clearLightScreens() {
+        lightSegs.forEach((segIdx) => {
+          for (let f = 0; f < 4; f++) drawLightFace(segIdx, f, '', '', '#FAC800');
+        });
+      }
+
+      // Countdown / design text: segment 6, all four faces, others dark.
+      let finaleT = -1;
+      let finaleLit = 0;
       function drawTowerScreen(text, subText, accent = '#FAC800') {
-        screenCtx.clearRect(0, 0, 256, 256);
-        screenCtx.fillStyle = state.mode === 'nye' ? 'rgba(4, 10, 28, 0.85)' : 'rgba(15, 38, 46, 0.55)';
-        screenCtx.fillRect(0, 0, 256, 256);
+        finaleT = -1;
+        finaleLit = 0;
+        clearLightScreens();
+        for (let f = 0; f < 4; f++) drawLightFace(5, f, text, subText, accent);
+      }
 
-        // LED grid lines
-        screenCtx.strokeStyle = 'rgba(255,255,255,0.08)';
-        screenCtx.lineWidth = 2;
-        for (let y = 0; y < 256; y += 16) {
-          screenCtx.beginPath();
-          screenCtx.moveTo(0, y);
-          screenCtx.lineTo(256, y);
-          screenCtx.stroke();
-        }
-
-        // Glow text
-        screenCtx.textAlign = 'center';
-        screenCtx.textBaseline = 'middle';
-        screenCtx.shadowColor = accent;
-        screenCtx.shadowBlur = 24;
-        screenCtx.fillStyle = accent;
-        screenCtx.font = text.length <= 2 ? '900 248px Inter, sans-serif' : '800 92px Inter, sans-serif';
-        screenCtx.fillText(text, 128, subText ? 112 : 128);
-
-        if (subText) {
-          screenCtx.shadowBlur = 10;
-          screenCtx.fillStyle = '#FFFFFF';
-          screenCtx.font = '700 26px Inter, sans-serif';
-          screenCtx.fillText(subText, 128, 230);
-        }
-        screenTex.needsUpdate = true;
+      // Finale: segments light up 7 -> 6 -> 5 -> 4; front/back show 2027,
+      // side faces show one character of 新年快樂 per segment (opposites match).
+      function drawFinaleSegment(order) {
+        const segIdx = lightSegs[order];
+        drawLightFace(segIdx, 0, '2027', '', '#00F5D4');
+        drawLightFace(segIdx, 1, '2027', '', '#00F5D4');
+        drawLightFace(segIdx, 2, '新年快樂'[order], '', '#00F5D4');
+        drawLightFace(segIdx, 3, '新年快樂'[order], '', '#00F5D4');
       }
       drawTowerScreen('101', '設計模式', '#FAC800');
 
@@ -1511,11 +1532,11 @@
         requestAnimationFrame(animate);
         const rawDt = Math.min((now - lastTime) / 1000, 0.05);
         lastTime = now;
-        const speedMul = (state.mode === 'nye' && state.isFastForward) ? 3 : 1;
+        const speedMul = (state.mode === 'nye' && state.isFastForward) ? 5 : 1;
         const dt = rawDt * speedMul;
 
         if (state.mode === 'nye' && state.transitionT >= 0) {
-          state.transitionT += dt; // unified speedMul: long-press 3x also speeds transition
+          state.transitionT += dt; // unified speedMul: long-press 5x also speeds transition
           const t = Math.min(1, state.transitionT / 2);
           const lerp = (a, b, k) => a + (b - a) * k;
           const mix = (c1, c2, k) => c1.map((v, i) => Math.round(lerp(v, c2[i], k)));
@@ -1554,10 +1575,23 @@
               if (cInt > 0) {
                 drawTowerScreen(String(cInt), '2027', cInt <= 3 ? '#FF4D6D' : '#FAC800');
               } else {
-                drawTowerScreen('2027', '新年快樂', '#00F5D4');
+                clearLightScreens();
+                finaleT = 0;
+                finaleLit = 0;
               }
             }
           } else {
+            if (finaleT >= 0) {
+              finaleT += dt;
+              while (finaleLit < 4 && finaleT >= finaleLit * 0.3) {
+                drawFinaleSegment(finaleLit);
+                finaleLit++;
+              }
+              if (finaleT >= 0.9 + 3) { // hold 3s after last segment lights, then off
+                clearLightScreens();
+                finaleT = -1;
+              }
+            }
             state.nyeElapsed += dt;
             state.placed.forEach((p) => {
               if (p.fired) return;
