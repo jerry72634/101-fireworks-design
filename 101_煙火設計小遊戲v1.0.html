@@ -313,7 +313,7 @@
   <!-- ================= CUSTOM FIREWORK MAKER MODAL ================= -->
   <div id="fwModalBackdrop" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[3px] p-3">
     <div id="fwModalCard"
-      class="w-full max-w-[390px] max-h-[92vh] overflow-y-auto no-scrollbar g2-modal p-4 sm:p-5"
+      class="w-full max-w-[390px] max-h-[92vh] overflow-y-auto no-scrollbar g2-modal p-4 pb-3 sm:p-5 sm:pb-3"
       style="background-color: var(--surface-panel); color: var(--text-primary);">
 
       <!-- Header -->
@@ -369,22 +369,22 @@
             style="background-color: var(--surface-muted); color: var(--text-primary);">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.8 2.4c.8-.8 2-.8 2.8 0L21.6 7.4c.8.8.8 2 0 2.8L11 20"/><path d="M6.5 12.5l5 5"/></svg>
           </button>
-        <div class="flex items-center gap-1 flex-1">
-          <label class="text-xs whitespace-nowrap" style="color: var(--text-secondary);">延時 s</label>
+        <div class="flex items-center gap-1 ml-auto">
+          <label class="text-xs font-bold whitespace-nowrap" style="color: var(--text-secondary);">延時 s</label>
           <input id="fwDelayInput" type="number" min="0" max="60" step="0.5" value="0"
-            class="g2-card-sm px-2.5 py-1.5 text-sm font-bold text-center outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
+            class="g2-card-sm w-16 px-2.5 py-1.5 text-sm font-bold text-center outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
             style="background-color: var(--surface-elevated); color: var(--text-primary);" />
         </div>
-        <div class="flex items-center gap-1 flex-1">
-          <label class="text-xs whitespace-nowrap" style="color: var(--text-secondary);">射程 m</label>
+        <div class="flex items-center gap-1">
+          <label class="text-xs font-bold whitespace-nowrap" style="color: var(--text-secondary);">射程 m</label>
           <input id="fwRangeInput" type="number" min="0" max="300" step="10" value="0"
-            class="g2-card-sm px-2.5 py-1.5 text-sm font-bold text-center outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
+            class="g2-card-sm w-16 px-2.5 py-1.5 text-sm font-bold text-center outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
             style="background-color: var(--surface-elevated); color: var(--text-primary);" />
         </div>
       </div>
 
       <!-- Particle Brush Controls -->
-      <div class="g2-card-md p-3 mb-3 flex flex-col gap-2.5" style="background-color: var(--surface-elevated);">
+      <div class="g2-card-md p-3 flex flex-col gap-2.5" style="background-color: var(--surface-elevated);">
         <div class="flex items-center justify-between text-xs font-bold">
           <span>自製筆刷設定</span>
           <div class="flex items-center gap-1.5">
