@@ -225,6 +225,8 @@
       background: var(--surface-muted);
       outline: none;
     }
+    input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: var(--surface-muted); }
+    @media (prefers-color-scheme: dark) { input[type="range"]::-webkit-slider-runnable-track { background: rgba(255,255,255,0.35); } input[type="range"] { background: rgba(255,255,255,0.35); } }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
@@ -318,43 +320,28 @@
         <button id="fwModalClose" type="button"
           class="absolute left-0 flex h-9 w-9 items-center justify-center g2-pill text-sm font-bold"
           style="background-color: var(--surface-muted); color: var(--text-primary);">✕</button>
-        <h2 class="text-lg font-extrabold tracking-wide">自製煙火</h2>
+        <button id="fwTitleBtn" type="button" class="text-lg font-extrabold tracking-wide">自製煙火</button>
         <div class="absolute right-0 flex items-center gap-1.5">
-          <button id="fwEraserBtn" type="button" aria-label="橡皮擦" title="橡皮擦：滑過點點連續刪除"
+          <button id="fwCopyBtn" type="button" aria-label="複製" title="複製成獨立煙火"
             class="flex h-8 w-8 items-center justify-center g2-pill"
             style="background-color: var(--surface-muted); color: var(--text-primary);">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.8 2.4c.8-.8 2-.8 2.8 0L21.6 7.4c.8.8.8 2 0 2.8L11 20"/><path d="M6.5 12.5l5 5"/></svg>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
           </button>
-          <button id="fwCanvasClear" type="button"
-            class="g2-pill px-3 h-8 text-xs font-bold"
-            style="background-color: var(--surface-muted); color: var(--text-primary);">清空</button>
+          <button id="fwSaveBtn" type="button" aria-label="保存" title="保存並選用煙火"
+            class="flex h-8 w-8 items-center justify-center g2-pill text-sm font-bold"
+            style="background-color: var(--surface-muted); color: var(--text-primary);">✓</button>
         </div>
       </div>
 
-      <!-- Name & Overall Delay -->
-      <div class="grid grid-cols-3 gap-2 my-3 text-sm font-semibold">
-        <div class="flex flex-col gap-1">
+      <div class="hidden">
           <label class="text-xs" style="color: var(--text-secondary);">煙火名稱</label>
           <input id="fwNameInput" type="text" maxlength="8" value="自製煙火"
             class="g2-card-sm px-2.5 py-1.5 text-sm font-bold outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
             style="background-color: var(--surface-elevated); color: var(--text-primary);" />
         </div>
-        <div class="flex flex-col gap-1">
-          <label class="text-xs" style="color: var(--text-secondary);">延遲 (秒)</label>
-          <input id="fwDelayInput" type="number" min="0" max="60" step="0.5" value="0"
-            class="g2-card-sm px-2.5 py-1.5 text-sm font-bold text-center outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
-            style="background-color: var(--surface-elevated); color: var(--text-primary);" />
-        </div>
-        <div class="flex flex-col gap-1">
-          <label class="text-xs" style="color: var(--text-secondary);">射程 (公尺)</label>
-          <input id="fwRangeInput" type="number" min="0" max="300" step="10" value="0"
-            class="g2-card-sm px-2.5 py-1.5 text-sm font-bold text-center outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
-            style="background-color: var(--surface-elevated); color: var(--text-primary);" />
-        </div>
-      </div>
 
       <!-- Transparent Shape Drawing Canvas -->
-      <div class="relative w-full aspect-square max-h-[240px] mx-auto checkerboard g2-card-md overflow-hidden border shadow-inner"
+      <div class="relative w-full aspect-square mx-auto checkerboard g2-card-md overflow-hidden border shadow-inner"
         style="border-color: var(--border-subtle);">
         <canvas id="fwShapeCanvas" class="w-full h-full block touch-none cursor-crosshair"></canvas>
         <!-- Center crosshair guide -->
@@ -368,6 +355,23 @@
 <div class="flex items-center gap-1 mt-2 mb-2.5">
         <button id="fwUndoBtn" type="button" aria-label="上一步" class="g2-btn g2-pill flex h-8 w-9 items-center justify-center disabled:opacity-35" style="background-color: var(--surface-muted); color: var(--text-primary);"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
         <button id="fwRedoBtn" type="button" aria-label="下一步" class="g2-btn g2-pill flex h-8 w-9 items-center justify-center disabled:opacity-35" style="background-color: var(--surface-muted); color: var(--text-primary);"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+          <button id="fwEraserBtn" type="button" aria-label="橡皮擦" title="橡皮擦：滑過點點連續刪除"
+            class="flex h-8 w-8 items-center justify-center g2-pill"
+            style="background-color: var(--surface-muted); color: var(--text-primary);">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.8 2.4c.8-.8 2-.8 2.8 0L21.6 7.4c.8.8.8 2 0 2.8L11 20"/><path d="M6.5 12.5l5 5"/></svg>
+          </button>
+        <div class="flex items-center gap-1 flex-1">
+          <label class="text-xs" style="color: var(--text-secondary);">延遲 (秒)</label>
+          <input id="fwDelayInput" type="number" min="0" max="60" step="0.5" value="0"
+            class="g2-card-sm px-2.5 py-1.5 text-sm font-bold text-center outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
+            style="background-color: var(--surface-elevated); color: var(--text-primary);" />
+        </div>
+        <div class="flex items-center gap-1 flex-1">
+          <label class="text-xs" style="color: var(--text-secondary);">射程 (公尺)</label>
+          <input id="fwRangeInput" type="number" min="0" max="300" step="10" value="0"
+            class="g2-card-sm px-2.5 py-1.5 text-sm font-bold text-center outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
+            style="background-color: var(--surface-elevated); color: var(--text-primary);" />
+        </div>
       </div>
 
       <!-- Particle Brush Controls -->
@@ -403,13 +407,6 @@
         </div>
       </div>
 
-      <!-- Footer -->
-      <div class="flex items-center justify-end gap-2.5 pt-2 border-t" style="border-color: var(--border-subtle);">
-        <button id="fwSaveBtn" type="button"
-          class="g2-btn g2-pill h-11 w-full bg-[#0082F5] text-white text-sm font-bold">
-          保存並選用煙火
-        </button>
-      </div>
     </div>
   </div>
 
@@ -483,11 +480,11 @@
         });
 
         return [
-          { id: 'fw_gold', name: '金冠', color: '#FFD166', delay: 0, range: 0, dots: goldDots },
-          { id: 'fw_neon', name: '霓虹環', color: '#00F5D4', delay: 0.5, range: 0, dots: neonDots },
-          { id: 'fw_heart', name: '愛心', color: '#FF3B7F', delay: 1.0, range: 0, dots: heartDots },
-          { id: 'fw_willow', name: '柳樹', color: '#F4A261', delay: 1.5, range: 0, dots: willowDots },
-          { id: 'fw_rainbow', name: '彩虹', color: '#8AC926', delay: 2.0, range: 0, dots: rainbowDots }
+          { id: 'fw_gold', name: '金冠', color: '#FFD166', delay: 0, range: 20, dots: goldDots },
+          { id: 'fw_neon', name: '霓虹環', color: '#00F5D4', delay: 0.5, range: 20, dots: neonDots },
+          { id: 'fw_heart', name: '愛心', color: '#FF3B7F', delay: 1.0, range: 20, dots: heartDots },
+          { id: 'fw_willow', name: '柳樹', color: '#F4A261', delay: 1.5, range: 20, dots: willowDots },
+          { id: 'fw_rainbow', name: '彩虹', color: '#8AC926', delay: 2.0, range: 20, dots: rainbowDots }
         ];
       }
 
@@ -1384,10 +1381,42 @@
         fwModalBackdrop.classList.add('hidden');
       });
 
-      document.getElementById('fwCanvasClear').addEventListener('click', () => {
-        pushFwHistory();
-        customDots = [];
-        redrawShapeCanvas();
+      // Long-press eraser = clear all; single tap toggles eraser
+      let fwEraserLongTimer = 0, fwEraserLongFired = false;
+      const fwEraserEl = document.getElementById('fwEraserBtn');
+      fwEraserEl.addEventListener('pointerdown', () => {
+        fwEraserLongFired = false;
+        fwEraserLongTimer = setTimeout(() => {
+          fwEraserLongFired = true;
+          pushFwHistory();
+          customDots = [];
+          redrawShapeCanvas();
+        }, 550);
+      });
+      ['pointerup','pointerleave','pointercancel'].forEach((ev) => fwEraserEl.addEventListener(ev, () => clearTimeout(fwEraserLongTimer)));
+      fwEraserEl.addEventListener('click', (e) => { if (fwEraserLongFired) { e.stopImmediatePropagation(); fwEraserLongFired = false; } }, true);
+      // Tap title to rename
+      document.getElementById('fwTitleBtn').addEventListener('click', () => {
+        const cur = document.getElementById('fwNameInput').value || '自製煙火';
+        const next = window.prompt('煙火名稱', cur);
+        if (next && next.trim()) document.getElementById('fwNameInput').value = next.trim().slice(0, 8);
+      });
+      // Copy: independent deep copy
+      document.getElementById('fwCopyBtn').addEventListener('click', () => {
+        if (customDots.length === 0) return;
+        const copy = {
+          id: 'fw_custom_' + Date.now(),
+          name: ((document.getElementById('fwNameInput').value || '自製煙火').trim() + ' 複製').slice(0, 8),
+          color: customDots[0].color || '#FFD166',
+          delay: Math.max(0, Number(document.getElementById('fwDelayInput').value) || 0),
+          range: Math.max(0, Number(document.getElementById('fwRangeInput').value) || 0),
+          dots: customDots.map((d) => ({ ...d }))
+        };
+        state.fireworks.push(copy);
+        state.selectedFwId = copy.id;
+        state.editingFwId = copy.id;
+        document.getElementById('fwNameInput').value = copy.name;
+        renderFireworkDock();
       });
 
       document.getElementById('fwSaveBtn').addEventListener('click', () => {
