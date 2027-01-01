@@ -236,6 +236,7 @@
       background: #0082F5;
       cursor: pointer;
       box-shadow: 0 2px 6px rgba(0, 130, 245, 0.45);
+      margin-top: -6px;
     }
   </style>
 </head>
@@ -316,11 +317,19 @@
       style="background-color: var(--surface-panel); color: var(--text-primary);">
 
       <!-- Header -->
-      <div class="relative flex items-center justify-center pb-3 border-b" style="border-color: var(--border-subtle);">
-        <button id="fwModalClose" type="button"
-          class="absolute left-0 flex h-9 w-9 items-center justify-center g2-pill text-sm font-bold"
-          style="background-color: var(--surface-muted); color: var(--text-primary);">✕</button>
-        <button id="fwTitleBtn" type="button" class="text-lg font-extrabold tracking-wide">自製煙火</button>
+      <div class="relative flex items-center justify-center pb-3">
+        <div class="absolute left-0 flex items-center gap-1.5">
+          <button id="fwModalClose" type="button" aria-label="關閉"
+            class="flex h-9 w-9 items-center justify-center g2-pill text-lg font-bold"
+            style="background-color: var(--surface-muted); color: var(--text-primary);">✕</button>
+          <button id="fwDeleteBtn" type="button" aria-label="刪除這個煙火" title="刪除這個煙火"
+            class="flex h-9 w-9 items-center justify-center g2-pill"
+            style="background-color: var(--surface-muted); color: var(--text-primary);">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          </button>
+        </div>
+        <input id="fwTitleInput" type="text" maxlength="8" value="自製煙火" aria-label="煙火名稱"
+          class="w-32 bg-transparent text-center text-lg font-extrabold tracking-wide outline-none" />
         <div class="absolute right-0 flex items-center gap-1.5">
           <button id="fwCopyBtn" type="button" aria-label="複製" title="複製成獨立煙火"
             class="flex h-8 w-8 items-center justify-center g2-pill"
@@ -329,7 +338,7 @@
           </button>
           <button id="fwSaveBtn" type="button" aria-label="保存" title="保存並選用煙火"
             class="flex h-8 w-8 items-center justify-center g2-pill text-sm font-bold"
-            style="background-color: var(--surface-muted); color: var(--text-primary);">✓</button>
+            style="background-color: #0082F5; color: #FFFFFF;">✓</button>
         </div>
       </div>
 
@@ -361,13 +370,13 @@
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.8 2.4c.8-.8 2-.8 2.8 0L21.6 7.4c.8.8.8 2 0 2.8L11 20"/><path d="M6.5 12.5l5 5"/></svg>
           </button>
         <div class="flex items-center gap-1 flex-1">
-          <label class="text-xs" style="color: var(--text-secondary);">延遲 (秒)</label>
+          <label class="text-xs whitespace-nowrap" style="color: var(--text-secondary);">延時 s</label>
           <input id="fwDelayInput" type="number" min="0" max="60" step="0.5" value="0"
             class="g2-card-sm px-2.5 py-1.5 text-sm font-bold text-center outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
             style="background-color: var(--surface-elevated); color: var(--text-primary);" />
         </div>
         <div class="flex items-center gap-1 flex-1">
-          <label class="text-xs" style="color: var(--text-secondary);">射程 (公尺)</label>
+          <label class="text-xs whitespace-nowrap" style="color: var(--text-secondary);">射程 m</label>
           <input id="fwRangeInput" type="number" min="0" max="300" step="10" value="0"
             class="g2-card-sm px-2.5 py-1.5 text-sm font-bold text-center outline-none ring-2 ring-transparent focus:ring-[#0082F5]"
             style="background-color: var(--surface-elevated); color: var(--text-primary);" />
@@ -1357,13 +1366,13 @@
         if (fw) {
           state.editingFwId = fw.id;
           customDots = fw.dots.map((d) => ({ ...d }));
-          document.getElementById('fwNameInput').value = fw.name;
+          document.getElementById('fwNameInput').value = fw.name; document.getElementById('fwTitleInput').value = fw.name;
           document.getElementById('fwDelayInput').value = String(fw.delay || 0);
           document.getElementById('fwRangeInput').value = String(fw.range || 0);
         } else {
           state.editingFwId = null;
           customDots = [];
-          document.getElementById('fwNameInput').value = `自製 #${Math.max(1, state.fireworks.length - 4)}`;
+          document.getElementById('fwNameInput').value = `自製 #${Math.max(1, state.fireworks.length - 4)}`; document.getElementById('fwTitleInput').value = document.getElementById('fwNameInput').value;
           document.getElementById('fwDelayInput').value = '0';
           document.getElementById('fwRangeInput').value = '0';
         }
@@ -1395,11 +1404,27 @@
       });
       ['pointerup','pointerleave','pointercancel'].forEach((ev) => fwEraserEl.addEventListener(ev, () => clearTimeout(fwEraserLongTimer)));
       fwEraserEl.addEventListener('click', (e) => { if (fwEraserLongFired) { e.stopImmediatePropagation(); fwEraserLongFired = false; } }, true);
-      // Tap title to rename
-      document.getElementById('fwTitleBtn').addEventListener('click', () => {
-        const cur = document.getElementById('fwNameInput').value || '自製煙火';
-        const next = window.prompt('煙火名稱', cur);
-        if (next && next.trim()) document.getElementById('fwNameInput').value = next.trim().slice(0, 8);
+      // Title is an inline input: tap to edit in place
+      const fwTitleInput = document.getElementById('fwTitleInput');
+      fwTitleInput.addEventListener('input', () => {
+        document.getElementById('fwNameInput').value = fwTitleInput.value;
+      });
+      fwTitleInput.addEventListener('blur', () => {
+        if (!fwTitleInput.value.trim()) fwTitleInput.value = '自製煙火';
+        document.getElementById('fwNameInput').value = fwTitleInput.value.trim().slice(0, 8);
+        fwTitleInput.value = document.getElementById('fwNameInput').value;
+      });
+      // Delete this firework entirely
+      document.getElementById('fwDeleteBtn').addEventListener('click', () => {
+        const id = state.editingFwId || state.selectedFwId;
+        const idx = state.fireworks.findIndex((f) => f.id === id);
+        if (idx < 0) { fwModalBackdrop.classList.add('hidden'); return; }
+        state.fireworks.splice(idx, 1);
+        state.placed = state.placed.filter((p) => p.fwId !== id);
+        if (state.selectedFwId === id) state.selectedFwId = state.fireworks[0] ? state.fireworks[0].id : null;
+        state.editingFwId = null;
+        renderFireworkDock();
+        fwModalBackdrop.classList.add('hidden');
       });
       // Copy: independent deep copy
       document.getElementById('fwCopyBtn').addEventListener('click', () => {
@@ -1415,7 +1440,7 @@
         state.fireworks.push(copy);
         state.selectedFwId = copy.id;
         state.editingFwId = copy.id;
-        document.getElementById('fwNameInput').value = copy.name;
+        document.getElementById('fwNameInput').value = copy.name; document.getElementById('fwTitleInput').value = copy.name;
         renderFireworkDock();
       });
 
