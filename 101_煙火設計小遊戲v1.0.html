@@ -1550,8 +1550,10 @@
           const duskTop=[255,183,120], duskBot=[255,122,69];
           const nightTop=[6,11,29], nightBot=[29,38,59];
           const k1 = Math.min(1, t * 2), k2 = Math.max(0, t * 2 - 1);
-          const top = mix(mix(dayTop, duskTop, k1), nightTop, k2);
-          const bot = mix(mix(dayBot, duskBot, k1), nightBot, k2);
+          // Dark system theme: pure black straight to night blue, no dusk.
+          // Light system theme: original day -> dusk -> night, unchanged.
+          const top = _dk ? mix([0, 0, 0], nightTop, t) : mix(mix(dayTop, duskTop, k1), nightTop, k2);
+          const bot = _dk ? mix([0, 0, 0], nightBot, t) : mix(mix(dayBot, duskBot, k1), nightBot, k2);
           sceneContainer.style.background = `linear-gradient(180deg, ${rgb(top)} 0%, ${rgb(bot)} 100%)`;
           ambientLight.intensity = lerp(0.85, 0.28, t);
           dirLight.intensity = lerp(0.65, 0.16, t);
