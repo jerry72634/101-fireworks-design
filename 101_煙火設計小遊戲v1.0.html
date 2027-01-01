@@ -750,16 +750,14 @@
           const c = document.createElement('canvas');
           c.width = 256; c.height = 256;
           const tex = new THREE.CanvasTexture(c);
-          const m = new THREE.Mesh(
-            new THREE.PlaneGeometry(1.48, 1.46),
-            new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.95 })
-          );
+          const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.95 });
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 1.46), mat);
           m.position.set(dx * (segHalfMid + 0.012), segY, dz * (segHalfMid + 0.012));
           m.rotation.order = 'YXZ';
           m.rotation.y = ry;
           m.rotation.x = segSlope;
           towerGroup.add(m);
-          return { ctx: c.getContext('2d'), tex };
+          return { ctx: c.getContext('2d'), tex, mat };
         });
       });
 
@@ -772,7 +770,8 @@
           ctx.shadowColor = accent;
           ctx.shadowBlur = 24;
           ctx.fillStyle = accent;
-          ctx.font = text.length === 1 ? (/[0-9]/.test(text) ? '900 248px Inter, sans-serif' : '900 210px Inter, sans-serif')
+          ctx.font = text === '10' ? '900 195px Inter, sans-serif'
+            : text.length === 1 ? (/[0-9]/.test(text) ? '900 248px Inter, sans-serif' : '900 210px Inter, sans-serif')
             : text.length <= 2 ? '900 248px Inter, sans-serif'
             : '800 88px Inter, sans-serif';
           ctx.fillText(text, 128, subText ? 112 : 128);
@@ -786,7 +785,12 @@
         tex.needsUpdate = true;
       }
 
+      function setLightOpacity(v) {
+        lightSegs.forEach((segIdx) => lightFaces[segIdx].forEach(({ mat }) => { mat.opacity = v; }));
+      }
+
       function clearLightScreens() {
+        setLightOpacity(0.95);
         lightSegs.forEach((segIdx) => {
           for (let f = 0; f < 4; f++) drawLightFace(segIdx, f, '', '', '#FAC800');
         });
@@ -800,7 +804,7 @@
         for (let f = 0; f < 4; f++) drawLightFace(5, f, text, subText, accent);
       }
 
-      // Finale: all four segments light at once. Front/back: 2027 split one
+      // Finale (光幕第二組): all four segments light at once. Front/back: 2027 split one
       // digit per segment (7=2, 6=0, 5=2, 4=7); sides: 新年快樂 one
       // character per segment. Opposite faces match.
       function drawFinale() {
@@ -1216,7 +1220,7 @@
           p.fired = false;
           p.marker.visible = false;
         });
-        drawTowerScreen('10', '倒數', '#FAC800');
+        drawTowerScreen('10', '', '#FAC800');
       }
 
       modeToggleBtn.addEventListener('click', () => {
@@ -1236,7 +1240,7 @@
           nyeDock.classList.remove('hidden');
 
           state.countdown = 10;
-          drawTowerScreen('10', '倒數', '#FAC800');
+          drawTowerScreen('10', '', '#FAC800');
         } else {
           state.mode = 'design';
           state.transitionT = -1;
@@ -1573,7 +1577,7 @@
             if (cInt !== state.lastCountdownInt) {
               state.lastCountdownInt = cInt;
               if (cInt > 0) {
-                drawTowerScreen(String(cInt), '2027', cInt <= 3 ? '#FF4D6D' : '#FAC800');
+                drawTowerScreen(String(cInt), '', cInt <= 3 ? '#FF4D6D' : '#FAC800');
               } else {
                 drawFinale();
                 finaleT = 0;
@@ -1582,7 +1586,10 @@
           } else {
             if (finaleT >= 0) {
               finaleT += dt;
-              if (finaleT >= 3) { // hold 3s, then off
+              if (finaleT > 5) { // hold 5s, then fade out gradually
+                setLightOpacity(Math.max(0, 0.95 * (1 - (finaleT - 5) / 0.8)));
+              }
+              if (finaleT >= 5.8) {
                 clearLightScreens();
                 finaleT = -1;
               }
